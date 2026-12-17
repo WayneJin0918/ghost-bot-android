@@ -270,7 +270,11 @@
                 </div>
                 <div>
                   <label class="lbl" data-i18n="model_name">模型</label>
-                  <input type="text" id="llmModel" placeholder="deepseek-chat">
+                  <div class="form-row mem-add-row">
+                    <input type="text" id="llmModel" placeholder="任意模型 ID，如 deepseek-v4.1 / deepseek-chat">
+                    <button type="button" class="t3-btn lg" id="btnFetchModels" data-i18n="fetch_models">拉取</button>
+                  </div>
+                  <div class="fetched-chips" id="settingsModelChips" hidden></div>
                 </div>
                 <div>
                   <label class="lbl">API Key</label>
@@ -306,7 +310,7 @@
                   </div>
                 </div>
               </details>
-              <div class="ver-foot">Ghost Bot v1.3.0 · Archive Design · Format 8</div>
+              <div class="ver-foot">Ghost Bot v1.3.1 · Archive Design · Format 8</div>
             </div>
           </div>
         </section>

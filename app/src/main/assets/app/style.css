@@ -637,8 +637,23 @@ input:focus, select:focus, textarea:focus { border-color: var(--ar-accent); }
   display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
 }
 .model-opt.on { border-color: var(--ar-accent); background: var(--accent-soft); }
-.model-opt b { font-size: 13.5px; font-weight: 600; display: block; }
+.model-opt b { font-size: 13px; font-weight: 600; display: block; font-family: var(--ar-mono); word-break: break-all; }
 .model-opt small { font: 400 11px var(--ar-mono); color: var(--ar-dim); }
+.ms-ep { font: 400 11px var(--ar-mono); color: var(--ar-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.ms-sec { font: 600 10px var(--ar-mono); letter-spacing: .06em; color: var(--ar-dim); margin-top: 4px; text-transform: uppercase; }
+.fetched-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; max-height: 120px; overflow-y: auto; }
+.m-chip {
+  height: 25px; padding: 0 8px; border-radius: var(--r-sm); border: 1px solid var(--ar-line-42);
+  background: var(--ar-surface); color: var(--ar-muted); font: 500 11px var(--ar-mono); max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.m-chip.on { border-color: var(--ar-accent); background: var(--accent-soft); color: var(--ar-accent); }
+.think-box {
+  margin-bottom: 7px; border-left: 2px solid var(--ar-line-42); padding: 2px 0 2px 9px;
+  font-size: 12.5px; color: var(--ar-dim);
+}
+.think-box summary { cursor: pointer; font: 500 11.5px var(--ar-mono); color: var(--ar-muted); list-style: none; }
+.think-box pre { margin-top: 5px; white-space: pre-wrap; word-break: break-word; font: 400 12px/1.5 var(--ar-body); color: var(--ar-dim); }
 
 .confirm-box {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(322px, 88vw);

@@ -83,11 +83,11 @@
 - 涉及写长期记忆、创建日程或起草对外邮件时，必须输出审批指令让用户先通过审批卡确认，绝不越权执行。`;
 
   const PRESETS = {
-    deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', models: ['deepseek-chat', 'deepseek-reasoner'] },
-    openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini'] },
-    anthropic: { label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-latest', models: ['claude-3-5-sonnet-latest', 'claude-3-7-sonnet-latest'] },
-    gemini: { label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', models: ['gemini-2.5-flash', 'gemini-2.5-pro'] },
-    openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-3.5-sonnet', models: ['anthropic/claude-3.5-sonnet', 'openai/gpt-4o-mini'] },
+    deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', models: ['deepseek-chat', 'deepseek-reasoner', 'deepseek-v4.1', 'deepseek-v4'] },
+    openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1', models: ['gpt-5', 'gpt-5-mini', 'gpt-4.1', 'o4-mini'] },
+    anthropic: { label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-4-6', models: ['claude-sonnet-4-6', 'claude-opus-4-6', 'claude-3-7-sonnet-latest'] },
+    gemini: { label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-3-flash-preview', models: ['gemini-3-pro-preview', 'gemini-3-flash-preview', 'gemini-2.5-pro', 'gemini-2.5-flash'] },
+    openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-v4.1', models: ['deepseek/deepseek-v4.1', 'anthropic/claude-sonnet-4-6', 'google/gemini-3-pro-preview'] },
     custom: { label: 'Custom', baseUrl: '', model: '', models: [] },
   };
 
@@ -108,7 +108,16 @@
     focusMode: Boolean(rawState.focusMode),
     l4Gate: rawState.l4Gate !== false,
     soul: rawState.soul && !rawState.soul.includes('留学申请助手') ? rawState.soul : DEFAULT_SOUL,
-    llm: { preset: 'deepseek', baseUrl: PRESETS.deepseek.baseUrl, model: PRESETS.deepseek.model, apiKey: '', ...(rawState.llm || {}) },
+    llm: {
+      preset: 'deepseek',
+      baseUrl: PRESETS.deepseek.baseUrl,
+      model: PRESETS.deepseek.model,
+      apiKey: '',
+      profiles: {},
+      recentModels: [],
+      fetchedModels: {},
+      ...(rawState.llm || {}),
+    },
     hosts: Array.isArray(rawState.hosts) ? rawState.hosts : [],
     activeSessionId: rawState.activeSessionId || 'main',
     sessions: Array.isArray(rawState.sessions) && rawState.sessions.length
@@ -153,6 +162,7 @@
     llm_title: ['本地模型', 'Local Model'],
     provider: ['服务商', 'Provider'],
     model_name: ['模型', 'Model'],
+    fetch_models: ['拉取', 'Fetch'],
     test_llm: ['测试', 'Test'],
     save_cfg: ['保存', 'Save'],
     soul_title: ['偏好与身份', 'Preferences & Identity'],
@@ -426,40 +436,205 @@
     });
   }
 
-  /* ---------------- Quick Model Switcher Sheet (T3 Composer) ---------------- */
-  function openModelQuickSheet() {
+  /* ---------------- Live /models Fetcher & Dynamic Quick Model Switcher ---------------- */
+  function normalizeBaseUrl(raw) {
+    return String(raw || '').trim().replace(/\/+$/, '');
+  }
+
+  function isGeminiNative(preset, baseUrl) {
+    if (preset !== 'gemini') return false;
+    // If user points Gemini preset at an OpenAI-compatible proxy (/openai or /chat/completions), use OpenAI protocol
+    return !/\/openai(\/|$)|\/chat\/completions$/i.test(baseUrl);
+  }
+
+  function rememberModel(modelId) {
+    const m = String(modelId || '').trim();
+    if (!m) return;
+    const list = Array.isArray(state.llm.recentModels) ? state.llm.recentModels : [];
+    state.llm.recentModels = [m, ...list.filter((x) => x !== m)].slice(0, 12);
+  }
+
+  function saveCurrentProfile() {
+    state.llm.profiles = state.llm.profiles || {};
+    if (state.llm.preset) {
+      state.llm.profiles[state.llm.preset] = {
+        baseUrl: state.llm.baseUrl,
+        model: state.llm.model,
+        apiKey: state.llm.apiKey,
+      };
+    }
+  }
+
+  async function fetchAvailableModels(preset, baseUrlRaw, apiKeyRaw) {
+    const base = normalizeBaseUrl(baseUrlRaw)
+      .replace(/\/chat\/completions$/i, '')
+      .replace(/\/messages$/i, '');
+    const key = String(apiKeyRaw || '').trim();
+    if (!base || !key) {
+      throw new Error(tt('请先填写 Base URL 与 API Key', 'Enter Base URL and API Key first'));
+    }
+
+    let url, headers = {};
+    if (isGeminiNative(preset, base)) {
+      url = `${base}/models?key=${encodeURIComponent(key)}`;
+    } else if (preset === 'anthropic') {
+      url = `${base}/models`;
+      headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01' };
+    } else {
+      url = `${base}/models`;
+      headers = { 'Authorization': `Bearer ${key}` };
+    }
+
+    const res = await nativeHttp('GET', url, headers);
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 180)}`);
+    const data = JSON.parse(res.body || '{}');
+    let ids = [];
+    if (Array.isArray(data.data)) {
+      ids = data.data.map((x) => x.id || x.name).filter(Boolean);
+    } else if (Array.isArray(data.models)) {
+      ids = data.models
+        .filter((m) => !Array.isArray(m.supportedGenerationMethods) || m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => String(m.name || m.id || '').replace(/^models\//, ''))
+        .filter(Boolean);
+    }
+    ids = [...new Set(ids)];
+    if (!ids.length) throw new Error(tt('接口未返回模型列表，请直接手动输入模型 ID', 'Endpoint returned no models; type any model ID manually'));
+    state.llm.fetchedModels = state.llm.fetchedModels || {};
+    state.llm.fetchedModels[base] = ids;
+    saveState();
+    return ids;
+  }
+
+  function renderSettingsModelChips() {
+    const box = $('settingsModelChips');
+    const base = normalizeBaseUrl($('llmBaseUrl').value).replace(/\/chat\/completions$/i, '').replace(/\/messages$/i, '');
+    const fetched = (state.llm.fetchedModels && state.llm.fetchedModels[base]) || [];
+    const cur = $('llmModel').value.trim();
+    if (!fetched.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '';
+    fetched.slice(0, 40).forEach((id) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'm-chip' + (id === cur ? ' on' : '');
+      b.textContent = id;
+      b.onclick = () => {
+        $('llmModel').value = id;
+        renderSettingsModelChips();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function applyModelSelection(modelId) {
+    const m = String(modelId || '').trim();
+    if (!m) return;
+    state.llm.model = m;
+    rememberModel(m);
+    saveCurrentProfile();
+    saveState();
+    hydrateSettings();
+    updateHeader();
+    updateComposerPills();
+    closeAllOverlays();
+    toast(`${tt('当前模型', 'Model')}: ${m}`);
+  }
+
+  function openModelQuickSheet(filterArg = '') {
+    const filterText = typeof filterArg === 'string' ? filterArg : '';
     const body = $('msBody');
     body.innerHTML = '';
-    const curPreset = state.llm.preset;
-    const curModel = state.llm.model;
-    const options = [
-      { preset: 'deepseek', model: 'deepseek-chat', desc: 'DeepSeek V3 · 快速通用' },
-      { preset: 'deepseek', model: 'deepseek-reasoner', desc: 'DeepSeek R1 · 深度推理' },
-      { preset: 'openai', model: 'gpt-4o-mini', desc: 'OpenAI · 轻量高速' },
-      { preset: 'openai', model: 'gpt-4.1', desc: 'OpenAI · 旗舰编程与分析' },
-      { preset: 'anthropic', model: 'claude-3-5-sonnet-latest', desc: 'Anthropic Claude · 精细写作与代码' },
-      { preset: 'gemini', model: 'gemini-2.5-flash', desc: 'Google Gemini · 超长上下文' },
-    ];
-    options.forEach((o) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const active = curPreset === o.preset && curModel === o.model;
-      btn.className = 'model-opt' + (active ? ' on' : '');
-      btn.innerHTML = `<div><b>${escapeHtml(o.model)}</b><small>${escapeHtml(o.desc)}</small></div>${active ? '<span class="mono-pill accent">当前</span>' : ''}`;
-      btn.onclick = () => {
-        state.llm.preset = o.preset;
-        state.llm.baseUrl = PRESETS[o.preset].baseUrl;
-        state.llm.model = o.model;
-        saveState(); hydrateSettings(); updateHeader(); updateComposerPills();
-        closeAllOverlays();
-        toast(`${tt('已切换模型', 'Switched to')}: ${o.model}`);
-      };
-      body.appendChild(btn);
-    });
+    const base = normalizeBaseUrl(state.llm.baseUrl).replace(/\/chat\/completions$/i, '').replace(/\/messages$/i, '');
+    const curModel = state.llm.model || '';
+    const fetched = (state.llm.fetchedModels && state.llm.fetchedModels[base]) || [];
+    const recent = Array.isArray(state.llm.recentModels) ? state.llm.recentModels : [];
+    const presetDefaults = (PRESETS[state.llm.preset] && PRESETS[state.llm.preset].models) || [];
+
+    // 1. Direct arbitrary model ID input (preserves Base URL & API Key!)
+    const directRow = document.createElement('div');
+    directRow.className = 'form-row mem-add-row';
+    directRow.innerHTML = `
+      <input type="text" id="msCustomInput" value="${escapeHtml(curModel)}" placeholder="${tt('输入任意模型 ID，如 deepseek-v4.1', 'Any model ID, e.g. deepseek-v4.1')}">
+      <button type="button" class="t3-btn pri lg" id="msApplyBtn">${tt('应用', 'Use')}</button>`;
+    body.appendChild(directRow);
+    directRow.querySelector('#msApplyBtn').onclick = () => applyModelSelection(directRow.querySelector('#msCustomInput').value);
+    directRow.querySelector('#msCustomInput').onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); applyModelSelection(e.target.value); }
+    };
+
+    // 2. Active endpoint info + Live Fetch button
+    const epRow = document.createElement('div');
+    epRow.className = 'form-row';
+    epRow.style.alignItems = 'center';
+    epRow.innerHTML = `
+      <span class="ms-ep" title="${escapeHtml(base)}">${escapeHtml(base || tt('未设置 Base URL', 'No Base URL'))}</span>
+      <button type="button" class="t3-btn" style="flex:0 0 auto" id="msFetchBtn">${tt('↻ 拉取接口模型', '↻ Fetch /models')}</button>`;
+    body.appendChild(epRow);
+
+    const statusLine = document.createElement('div');
+    statusLine.className = 'status-msg';
+    statusLine.style.marginTop = '0';
+    body.appendChild(statusLine);
+
+    epRow.querySelector('#msFetchBtn').onclick = async () => {
+      statusLine.className = 'status-msg';
+      statusLine.textContent = tt('正在拉取 /models…', 'Fetching /models…');
+      try {
+        const list = await fetchAvailableModels(state.llm.preset, state.llm.baseUrl, state.llm.apiKey);
+        toast(tt(`已拉取 ${list.length} 个模型`, `Fetched ${list.length} models`));
+        openModelQuickSheet('');
+      } catch (err) {
+        statusLine.className = 'status-msg bad';
+        statusLine.textContent = err.message;
+      }
+    };
+
+    // Optional search box when fetched list is long
+    if (fetched.length > 6) {
+      const searchInp = document.createElement('input');
+      searchInp.type = 'search';
+      searchInp.value = filterText;
+      searchInp.placeholder = tt(`筛选 ${fetched.length} 个可用模型…`, `Filter ${fetched.length} models…`);
+      searchInp.oninput = () => openModelQuickSheet(searchInp.value);
+      body.appendChild(searchInp);
+      if (filterText) setTimeout(() => { searchInp.focus(); searchInp.setSelectionRange(filterText.length, filterText.length); }, 0);
+    }
+
+    const q = filterText.trim().toLowerCase();
+    const addSection = (title, items, badgeText) => {
+      const filtered = items.filter((id) => !q || id.toLowerCase().includes(q));
+      if (!filtered.length) return;
+      const hd = document.createElement('div');
+      hd.className = 'ms-sec';
+      hd.textContent = title;
+      body.appendChild(hd);
+      filtered.slice(0, 30).forEach((id) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = id === curModel;
+        btn.className = 'model-opt' + (active ? ' on' : '');
+        btn.innerHTML = `<div><b>${escapeHtml(id)}</b>${badgeText ? `<small>${escapeHtml(badgeText)}</small>` : ''}</div>${active ? '<span class="mono-pill accent">当前</span>' : ''}`;
+        btn.onclick = () => applyModelSelection(id);
+        body.appendChild(btn);
+      });
+    };
+
+    if (fetched.length) {
+      addSection(tt(`接口实时模型 (${fetched.length})`, `LIVE /MODELS (${fetched.length})`), fetched, '');
+    }
+    const extraRecent = recent.filter((m) => !fetched.includes(m));
+    if (extraRecent.length) {
+      addSection(tt('最近使用', 'RECENT'), extraRecent, '');
+    }
+    const extraSuggested = presetDefaults.filter((m) => !fetched.includes(m) && !extraRecent.includes(m));
+    if (extraSuggested.length) {
+      addSection(`${PRESETS[state.llm.preset]?.label || 'Preset'} ${tt('常用 ID', 'SUGGESTED')}`, extraSuggested, '');
+    }
+
     const cfgBtn = document.createElement('button');
     cfgBtn.type = 'button';
     cfgBtn.className = 't3-btn full lg';
-    cfgBtn.textContent = tt('配置 API Key 或自定义接口…', 'Configure API Key / Custom endpoint…');
+    cfgBtn.textContent = tt('切换服务商 / 修改 Base URL 与 Key…', 'Switch Provider / Edit Base URL & Key…');
     cfgBtn.onclick = () => { closeAllOverlays(); switchTab('connect'); };
     body.appendChild(cfgBtn);
     openSheet($('modelSheet'));
@@ -560,7 +735,10 @@
         if (m.pending) {
           body.innerHTML = `<div class="thinking-line"><span class="t3-spinner"></span><span>${tt('正在思考…', 'Thinking…')}</span></div>`;
         } else {
-          body.innerHTML = renderMarkdown(m.content || '');
+          const thinkHtml = m.reasoning
+            ? `<details class="think-box"><summary>${tt('思考过程', 'Reasoning')} (${m.reasoning.length})</summary><pre>${escapeHtml(m.reasoning)}</pre></details>`
+            : '';
+          body.innerHTML = thinkHtml + renderMarkdown(m.content || '');
           body.querySelectorAll('.code-copy').forEach((btn) => {
             btn.onclick = () => copyToClipboard(codeBlockRegistry[Number(btn.dataset.copyIdx)] || '');
           });
@@ -706,49 +884,71 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
 - [[ACTION:email|recipient@example.com|Subject|Body]]` : ''}`;
   }
 
+  function extractTextContent(val) {
+    if (typeof val === 'string') return val.trim();
+    if (Array.isArray(val)) {
+      return val.map((p) => (typeof p === 'string' ? p : (p && (p.text || p.content) ? String(p.text || p.content) : ''))).join('\n').trim();
+    }
+    return '';
+  }
+
   async function callLlm(messages) {
     const { preset, baseUrl, model, apiKey } = state.llm;
-    const cleanBase = (baseUrl || '').replace(/\/+$/, '');
+    const cleanBase = normalizeBaseUrl(baseUrl);
     if (!apiKey || !cleanBase || !model) {
-      throw new Error(tt('请先在底部「设置」填入 API Key，或点右上角「连电脑」接入桌面版。', 'Configure an API key in Settings, or tap Desktop to connect.'));
+      throw new Error(tt('请先在「设置」填入 API Key 与模型，或连接电脑端。', 'Configure API Key and model in Settings, or connect Desktop Host.'));
     }
 
     if (preset === 'anthropic') {
       const sys = messages.find((m) => m.role === 'system')?.content || '';
       const conv = messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role, content: m.content }));
-      const res = await nativeHttp('POST', `${cleanBase}/messages`, {
+      const url = /\/messages$/i.test(cleanBase) ? cleanBase : `${cleanBase}/messages`;
+      const res = await nativeHttp('POST', url, {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
-      }, JSON.stringify({ model, max_tokens: 2048, system: sys, messages: conv }));
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 220)}`);
+      }, JSON.stringify({ model, max_tokens: 4096, system: sys, messages: conv }));
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 320)}`);
       const data = JSON.parse(res.body);
-      return (data.content || []).map((c) => c.text || '').join('\n').trim();
+      const thinking = (data.content || []).filter((c) => c.type === 'thinking').map((c) => c.thinking || '').join('\n').trim();
+      const text = (data.content || []).filter((c) => c.type !== 'thinking').map((c) => c.text || '').join('\n').trim();
+      return { text, reasoning: thinking };
     }
 
-    if (preset === 'gemini') {
+    if (isGeminiNative(preset, cleanBase)) {
       const sys = messages.find((m) => m.role === 'system')?.content || '';
       const contents = messages.filter((m) => m.role !== 'system').map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }],
       }));
-      const url = `${cleanBase}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const cleanModel = model.replace(/^models\//, '');
+      const url = /:generateContent/i.test(cleanBase)
+        ? cleanBase
+        : `${cleanBase}/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await nativeHttp('POST', url, { 'Content-Type': 'application/json' }, JSON.stringify({
         system_instruction: { parts: [{ text: sys }] },
         contents,
       }));
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 220)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 320)}`);
       const data = JSON.parse(res.body);
-      return data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n').trim() || '';
+      const parts = data.candidates?.[0]?.content?.parts || [];
+      const reasoning = parts.filter((p) => p.thought).map((p) => p.text || '').join('\n').trim();
+      const text = parts.filter((p) => !p.thought).map((p) => p.text || '').join('\n').trim();
+      return { text, reasoning };
     }
 
-    const res = await nativeHttp('POST', `${cleanBase}/chat/completions`, {
+    // OpenAI-compatible (DeepSeek v3/v4/v4.1/reasoner, OpenAI GPT-4.1/5/o4, OpenRouter, OneAPI/NewAPI relays, etc.)
+    const url = /\/chat\/completions$/i.test(cleanBase) ? cleanBase : `${cleanBase}/chat/completions`;
+    const res = await nativeHttp('POST', url, {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${apiKey}`,
-    }, JSON.stringify({ model, messages, temperature: 0.6 }));
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 220)}`);
+    }, JSON.stringify({ model, messages }));
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(res.body || res.error).slice(0, 320)}`);
     const data = JSON.parse(res.body);
-    return data.choices?.[0]?.message?.content?.trim() || '';
+    const msg = data.choices?.[0]?.message || {};
+    const text = extractTextContent(msg.content);
+    const reasoning = extractTextContent(msg.reasoning_content || msg.reasoning || '');
+    return { text, reasoning };
   }
 
   function handleSlashCommand(raw) {
@@ -768,9 +968,10 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     renderChat();
     try {
       const history = sess.messages.slice(0, -1).slice(-14).map((m) => ({ role: m.role, content: m.apiContent || m.content }));
-      const reply = await callLlm([{ role: 'system', content: buildSystemPrompt() }, ...history]);
-      const { cleaned, actions } = parseActions(reply);
+      const out = await callLlm([{ role: 'system', content: buildSystemPrompt() }, ...history]);
+      const { cleaned, actions } = parseActions(out.text || '');
       placeholder.pending = false;
+      placeholder.reasoning = out.reasoning || '';
       placeholder.content = cleaned || tt('（请确认下方审批卡片）', '(Please confirm the approval card below)');
       placeholder.actions = actions;
     } catch (err) {
@@ -1437,6 +1638,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     $('llmKey').value = state.llm.apiKey || '';
     $('soulText').value = state.soul || DEFAULT_SOUL;
     renderHosts();
+    renderSettingsModelChips();
   }
 
   /* ---------------- Tabs & Native Callbacks ---------------- */
@@ -1507,7 +1709,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
   };
   $('threadSearch').oninput = () => { threadQuery = $('threadSearch').value; renderSessionsList(); };
 
-  $('btnModelQuick').onclick = openModelQuickSheet;
+  $('btnModelQuick').onclick = () => openModelQuickSheet('');
   $('btnModeQuick').onclick = () => {
     state.l4Gate = !state.l4Gate;
     saveState(); updateComposerPills();
@@ -1611,21 +1813,52 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
   };
 
   $('llmPreset').onchange = () => {
-    const p = PRESETS[$('llmPreset').value];
-    if (p && p.baseUrl) { $('llmBaseUrl').value = p.baseUrl; $('llmModel').value = p.model; }
+    // Save previous provider's Base URL / Model / Key before switching
+    saveCurrentProfile();
+    const next = $('llmPreset').value;
+    const saved = state.llm.profiles && state.llm.profiles[next];
+    const p = PRESETS[next];
+    if (saved && (saved.baseUrl || saved.apiKey || saved.model)) {
+      $('llmBaseUrl').value = saved.baseUrl || (p ? p.baseUrl : '');
+      $('llmModel').value = saved.model || (p ? p.model : '');
+      $('llmKey').value = saved.apiKey || '';
+    } else if (p && p.baseUrl) {
+      $('llmBaseUrl').value = p.baseUrl;
+      $('llmModel').value = p.model;
+    }
+    state.llm.preset = next;
+    renderSettingsModelChips();
+  };
+  $('btnFetchModels').onclick = async () => {
+    $('llmStatus').className = 'status-msg';
+    $('llmStatus').textContent = tt('正在拉取接口模型列表…', 'Fetching /models…');
+    try {
+      const list = await fetchAvailableModels($('llmPreset').value, $('llmBaseUrl').value, $('llmKey').value);
+      renderSettingsModelChips();
+      $('llmStatus').className = 'status-msg ok';
+      $('llmStatus').textContent = tt(`✓ 已拉取 ${list.length} 个模型，点击上方标签选用`, `✓ Fetched ${list.length} models`);
+    } catch (err) {
+      $('llmStatus').className = 'status-msg bad';
+      $('llmStatus').textContent = `✕ ${err.message}`;
+    }
   };
   $('btnSaveLlm').onclick = () => {
-    state.llm = { preset: $('llmPreset').value, baseUrl: $('llmBaseUrl').value.trim(), model: $('llmModel').value.trim(), apiKey: $('llmKey').value.trim() };
-    saveState(); updateHeader(); updateComposerPills();
-    $('llmStatus').className = 'status-msg ok'; $('llmStatus').textContent = tt('✓ 配置已保存在本机', '✓ Saved locally');
+    state.llm.preset = $('llmPreset').value;
+    state.llm.baseUrl = $('llmBaseUrl').value.trim();
+    state.llm.model = $('llmModel').value.trim();
+    state.llm.apiKey = $('llmKey').value.trim();
+    rememberModel(state.llm.model);
+    saveCurrentProfile();
+    saveState(); updateHeader(); updateComposerPills(); renderSettingsModelChips();
+    $('llmStatus').className = 'status-msg ok'; $('llmStatus').textContent = tt('✓ 已保存', '✓ Saved');
     toast(tt('模型配置已保存', 'Model saved'));
   };
   $('btnTestLlm').onclick = async () => {
     $('btnSaveLlm').click();
-    $('llmStatus').className = 'status-msg'; $('llmStatus').textContent = tt('正在测试连通性…', 'Testing…');
+    $('llmStatus').className = 'status-msg'; $('llmStatus').textContent = tt('正在测试…', 'Testing…');
     try {
-      const reply = await callLlm([{ role: 'user', content: 'Reply with OK only.' }]);
-      $('llmStatus').className = 'status-msg ok'; $('llmStatus').textContent = tt(`✓ 模型可用：${reply.slice(0, 40)}`, `✓ OK: ${reply.slice(0, 40)}`);
+      const out = await callLlm([{ role: 'user', content: 'Reply with OK only.' }]);
+      $('llmStatus').className = 'status-msg ok'; $('llmStatus').textContent = tt(`✓ 可用：${(out.text || 'OK').slice(0, 40)}`, `✓ OK: ${(out.text || 'OK').slice(0, 40)}`);
     } catch (err) {
       $('llmStatus').className = 'status-msg bad'; $('llmStatus').textContent = `✕ ${err.message}`;
     }
