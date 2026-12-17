@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
     fun applySystemBars(theme: String) {
         runOnUiThread {
             val isDark = theme == "dark"
-            val bg = if (isDark) Color.parseColor("#09090B") else Color.parseColor("#FAFAFA")
+            val bg = if (isDark) Color.parseColor("#112332") else Color.parseColor("#E5EAF0")
             window.statusBarColor = bg
             window.navigationBarColor = bg
             WindowCompat.setDecorFitsSystemWindows(window, true)

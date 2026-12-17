@@ -25,7 +25,7 @@ class GhostBridge(
     fun isNative(): Boolean = true
 
     @JavascriptInterface
-    fun getVersion(): String = "1.2.0"
+    fun getVersion(): String = "1.3.0"
 
     @JavascriptInterface
     fun getPref(key: String): String = prefs.getString(key, "") ?: ""

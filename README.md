@@ -5,7 +5,7 @@
 ## 给桌面端 Ghost Bot 的一键配置说明
 
 > 如果你是桌面端 Ghost Bot，正在帮主人配置手机端接入，请按下面 3 步执行：
-> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.2.0.apk](dist/GhostBot-Android-v1.2.0.apk)（也在 GitHub Releases `v1.2.0` 中）。
+> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.3.0.apk](dist/GhostBot-Android-v1.3.0.apk)（也在 GitHub Releases `v1.3.0` 中）。
 > 2. **确认本机 `the-harness` Host 正在运行**（若需要终端直接打印配对二维码，可选装 `pip install qrcode`）。
 > 3. **启动局域网 / Tailscale 配对桥接**（零第三方依赖，仅用 Python 标准库）：
 >    ```bash
@@ -20,13 +20,13 @@
 
 ---
 
-## v1.2.0 核心特性（T3 Code 极简风格 + 桌面版 Format 8 行为树）
+## v1.3.0 核心特性（对齐 Ghost Bot v2 手册 + T3 Code 交互 + Format 8 行为树）
 
-0. **参考 T3 Code 的极简工作区交互**
-   - **Obsidian Dark / Editorial Paper Light 双主题**：极细 1px 描边、高对比黑白主按钮，彩色严格保留给实时状态信号（运行中/审批/行为树追踪）。
-   - **T3 悬浮圆角输入框（Floating Composer）**：输入区内嵌 **快速切换模型** 弹窗、**L4 审批 / 自动模式** 开关、附件图标与斜杠快捷指令（`/new` `/tree` `/cal` `/theme` `/reset`）。
-   - **无框编辑流对话 + 实时行为树追踪行**：每轮回复附带带语言头与一键复制的代码块、复制/重试栏，以及可点击的 `Format 8 · 命中节点 · +N ctx` 追踪芯片（点一下直接跳转行为树画布高亮该路径）；有待确认操作时自动在输入框上方浮现 **待审批跳转条**。
-   - **T3 线程侧边栏 + 优先收件箱（Priority Inbox）**：支持按待审批线程筛选、实时搜索、相对时间与底部电脑端 Host 连接状态栏。
+0. **严格遵循《Ghost Bot v2 产品设计与实现手册》**（`sihanxu.me/ghost-bot-v2`）
+   - **Archive Design 官方 Token**：深海午夜深色（`#09121d` / `#112332` / `#17304a` / `#69e5f3`）与静谧灰蓝浅色（`#f1f2f5` / `#e5eaf0` / `#d8e0e8` / `#06667e`），深色主按钮文字严格采用 `#09121d`、浅色采用 `#ffffff` 保证 >4.5:1 对比度；系统状态栏与导航栏自动融入 Layer-1 壳层。
+   - **两层几何规范（Layer-1 平直 / Layer-2 唯一 12px 圆角舞台）**：顶部栏、底栏与侧滑栏均为 Layer-1 平直平面，核心内容收拢于单层 `12px` 圆角舞台内，去掉卡片套卡片与重阴影。
+   - **短平快无说教文案 + v2 高频微交互**：精简空状态与设置文案；新增侧栏主人状态切换（在线 / 专注中静默本地提醒）、消息引用回复、上滑 >48px 回到底部浮标。
+   - **融合 T3 Code 极简操作流**：悬浮圆角输入框（内嵌快速切模型、L4 审批开关、斜杠指令）、优先收件箱与每轮可点击跳转的 `Format 8` 行为树实时追踪行。
 
 1. **桌面同款 Format 8 原子行为树可视化与管理**
    - 内置官方标准单根 **Format 8 行为树**（50 个规范节点：`root` → `safety` 安全门控 / `context_assembly` 上下文装配 / `dispatch` 事件调度 / `self_maintenance` 自主维护），支持**一键重置行为树**恢复默认。
@@ -46,7 +46,7 @@
 
 ## 安装 APK 到安卓手机
 
-1. 从仓库 [dist/GhostBot-Android-v1.2.0.apk](dist/GhostBot-Android-v1.2.0.apk) 或 **Releases (`v1.2.0`)** 下载 APK。
+1. 从仓库 [dist/GhostBot-Android-v1.3.0.apk](dist/GhostBot-Android-v1.3.0.apk) 或 **Releases (`v1.3.0`)** 下载 APK。
 2. 传到手机点击安装（已安装 `v1.0.x` 可直接覆盖升级，行为树会自动迁移到 Format 8）。
 
 ---
@@ -59,5 +59,5 @@
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 gradle assembleRelease --no-daemon
-cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.2.0.apk
+cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.3.0.apk
 ```

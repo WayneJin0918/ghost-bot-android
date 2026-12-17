@@ -9,7 +9,7 @@
   /* ---------------- Official Ghost Bot Emblem ---------------- */
   const GHOST_SVG = (size = 20) => `
     <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path fill-rule="evenodd" clip-rule="evenodd" fill="var(--accent)"
+      <path fill-rule="evenodd" clip-rule="evenodd" fill="var(--ar-accent)"
         d="M41.50,56.74 A26.5,26.5 0 1,1 48.69,52.58 C48.61,52.70 48.24,53.13 48.20,53.26 C48.16,53.40 47.65,53.66 48.46,53.41 C49.26,53.16 52.04,52.05 53.05,51.76 C54.07,51.46 54.10,51.62 54.55,51.66 C54.99,51.70 55.38,51.84 55.72,51.99 C56.06,52.14 56.31,52.33 56.58,52.58 C56.84,52.82 56.85,52.61 57.31,53.48 C57.76,54.34 58.95,57.04 59.28,57.75 C59.10,57.65 58.78,57.62 58.22,57.11 C57.66,56.60 56.46,55.18 55.94,54.71 C55.41,54.24 55.47,54.28 55.08,54.30 C54.69,54.32 54.56,54.24 53.58,54.82 C52.61,55.40 50.25,57.18 49.20,57.79 C48.15,58.41 47.96,58.41 47.28,58.51 C46.60,58.61 45.93,58.68 45.14,58.40 C44.36,58.12 43.19,57.10 42.58,56.83 C41.97,56.55 41.68,56.75 41.50,56.74 Z M23.4,23.2 A1.6,1.6 0 0,1 25.0,24.8 V37.2 A1.6,1.6 0 0,1 23.4,38.8 A1.6,1.6 0 0,1 21.8,37.2 V24.8 A1.6,1.6 0 0,1 23.4,23.2 Z M40.6,23.2 A1.6,1.6 0 0,1 42.2,24.8 V37.2 A1.6,1.6 0 0,1 40.6,38.8 A1.6,1.6 0 0,1 39.0,37.2 V24.8 A1.6,1.6 0 0,1 40.6,23.2 Z"/>
     </svg>`;
 
@@ -103,8 +103,9 @@
 
   const state = {
     btFormat: 8,
-    theme: rawState.theme || 'dark', // T3 Code dark default on fresh install
+    theme: rawState.theme || 'dark',
     lang: rawState.lang || 'zh',
+    focusMode: Boolean(rawState.focusMode),
     l4Gate: rawState.l4Gate !== false,
     soul: rawState.soul && !rawState.soul.includes('留学申请助手') ? rawState.soul : DEFAULT_SOUL,
     llm: { preset: 'deepseek', baseUrl: PRESETS.deepseek.baseUrl, model: PRESETS.deepseek.model, apiKey: '', ...(rawState.llm || {}) },
@@ -138,46 +139,42 @@
     leg_leaf: ['动作', 'Effect'],
     leg_gate: ['条件', 'Guard'],
     fit: ['适配', 'Fit'],
-    memory_title: ['长期记忆 · MEMORY', 'LONG-TERM MEMORY'],
-    remember: ['记住', 'Save'],
-    cal_title: ['日程与提醒', 'Calendar'],
-    tz_btn: ['时区换算', 'Timezone'],
+    memory_title: ['记忆', 'Memory'],
+    remember: ['保存', 'Save'],
+    cal_title: ['日历', 'Calendar'],
+    tz_btn: ['时区', 'TZ'],
     new_event: ['+ 新建', '+ Event'],
-    tz_title: ['跨时区换算', 'TIMEZONE CONVERTER'],
-    remote_title: ['电脑端 HOST · THE HARNESS', 'DESKTOP HOST · THE HARNESS'],
-    full_kernel: ['完整内核', 'Full Core'],
-    remote_hint: ['扫码或输入桥接地址，接入电脑 / 服务器上的完整版 Ghost Bot（文件系统、Git 行为树、MCP、渠道与审批推送）。', 'Scan QR or paste bridge URL to connect to your desktop/server Ghost Bot (files, Git BT, MCP, channels & approvals).'],
-    scan_qr: ['扫码配对电脑端', 'Scan Pairing QR'],
-    manual_host: ['手动输入地址 / Token', 'Manual URL / Token'],
-    test_conn: ['测试连通', 'Test'],
-    save_connect: ['保存并连接', 'Save & Open'],
-    llm_title: ['手机本地模型 API', 'STANDALONE MODEL API'],
-    standalone: ['离线电脑可用', 'No PC Needed'],
-    llm_hint: ['API Key 仅存于本机，经 Android 原生通道直连模型服务商。', 'API keys stay on-device and connect directly via Android native HTTP.'],
-    provider: ['服务商预设', 'Provider'],
-    model_name: ['模型名称', 'Model'],
-    test_llm: ['测试模型', 'Test Model'],
-    save_cfg: ['保存配置', 'Save'],
-    soul_title: ['身份与偏好 · SOUL.MD', 'IDENTITY & PREFERENCES'],
-    lang_pref: ['界面语言', 'Language'],
-    theme_pref: ['外观主题', 'Appearance'],
-    edit_soul: ['编辑本地 SOUL.md', 'Edit local SOUL.md'],
-    reset_soul: ['恢复默认', 'Reset default'],
+    tz_title: ['时区换算', 'Timezone'],
+    remote_title: ['电脑端 Host', 'Desktop Host'],
+    scan_qr: ['扫码配对', 'Scan QR'],
+    manual_host: ['手动地址 / Token', 'Manual URL / Token'],
+    test_conn: ['测试', 'Test'],
+    save_connect: ['连接', 'Connect'],
+    llm_title: ['本地模型', 'Local Model'],
+    provider: ['服务商', 'Provider'],
+    model_name: ['模型', 'Model'],
+    test_llm: ['测试', 'Test'],
+    save_cfg: ['保存', 'Save'],
+    soul_title: ['偏好与身份', 'Preferences & Identity'],
+    lang_pref: ['语言', 'Language'],
+    theme_pref: ['主题', 'Theme'],
+    edit_soul: ['SOUL.md', 'SOUL.md'],
+    reset_soul: ['重置', 'Reset'],
     save_soul: ['保存', 'Save'],
-    tab_chat: ['对话', 'Chat'],
+    tab_chat: ['消息', 'Messages'],
     tab_tree: ['行为树', 'Tree'],
-    tab_cal: ['日程', 'Calendar'],
+    tab_cal: ['日历', 'Calendar'],
     tab_connect: ['设置', 'Settings'],
-    pick_model: ['快速切换模型', 'Switch Model'],
-    add_node_title: ['添加行为树节点', 'Add Behavior Tree Node'],
-    an_parent: ['挂载父节点', 'Parent Node'],
-    an_kind: ['节点类型', 'Node Kind'],
-    an_label: ['显示名称', 'Display Label'],
-    an_when: ['触发条件 (when)', 'Condition (when)'],
-    an_do: ['执行动作 (do)', 'Action (do)'],
-    an_save: ['添加到行为树', 'Add to Tree'],
-    add_event: ['新建日程 / 提醒', 'New Event / Reminder'],
-    save_event: ['写入日程并提醒', 'Save & Notify'],
+    pick_model: ['切换模型', 'Switch Model'],
+    add_node_title: ['添加节点', 'Add Node'],
+    an_parent: ['父节点', 'Parent'],
+    an_kind: ['类型', 'Kind'],
+    an_label: ['名称', 'Label'],
+    an_when: ['when', 'when'],
+    an_do: ['do', 'do'],
+    an_save: ['添加', 'Add'],
+    add_event: ['新建日程', 'New Event'],
+    save_event: ['保存', 'Save'],
   };
 
   function applyI18n() {
@@ -202,7 +199,7 @@
     if (hasNative && typeof window.GhostBridge.setSystemTheme === 'function') {
       window.GhostBridge.setSystemTheme(state.theme);
     }
-    $('btnSettingsTheme').textContent = state.theme === 'dark' ? tt('深色 (Obsidian)', 'Dark (Obsidian)') : tt('浅色 (Paper)', 'Light (Paper)');
+    $('btnSettingsTheme').textContent = state.theme === 'dark' ? tt('深色', 'Dark') : tt('浅色', 'Light');
     saveState();
   }
 
@@ -238,12 +235,14 @@
 
     const hasHost = state.hosts.length > 0;
     $('connDot').className = 'conn-dot' + (hasHost ? ' live' : '');
-    $('connChipText').textContent = hasHost ? (state.hosts[0].name || tt('电脑端', 'Desktop')).slice(0, 8) : tt('连电脑', 'Desktop');
+    $('connChipText').textContent = hasHost ? (state.hosts[0].name || tt('电脑端', 'Desktop')).slice(0, 8) : tt('电脑端', 'Desktop');
 
-    // Drawer host footer
+    // Owner presence & Drawer host footer (Ghost Bot v2 .rail-me spec)
+    $('ownerStatusDot').className = 'me-status-dot' + (state.focusMode ? ' focus' : '');
+    $('ownerStatusText').textContent = (state.focusMode ? tt('专注中', 'Focus') : tt('在线', 'Online')) + ' · v1.3';
     $('drawerHostDot').className = 'conn-dot' + (hasHost ? ' live' : '');
-    $('drawerHostName').textContent = hasHost ? (state.hosts[0].name || 'Desktop Host') : tt('未配对电脑端', 'No Desktop Host');
-    $('drawerHostSub').textContent = hasHost ? state.hosts[0].baseUrl : tt('点此扫码或管理 Host', 'Tap to scan QR or pair');
+    $('drawerHostName').textContent = hasHost ? (state.hosts[0].name || 'Desktop Host') : tt('未连接电脑端', 'No Host');
+    $('drawerHostSub').textContent = hasHost ? state.hosts[0].baseUrl : tt('扫码配对', 'Scan QR');
 
     // Priority Inbox badge
     const totalWait = totalPendingApprovals();
@@ -332,7 +331,7 @@
       .replace(/`([^`\n]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
       .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent)">$1</a>');
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--ar-accent)">$1</a>');
 
     const lines = text.split('\n');
     let html = '', inList = false;
@@ -391,7 +390,7 @@
     }
 
     if (!list.length) {
-      box.innerHTML = `<div style="padding:18px 10px;text-align:center;font-size:12px;color:var(--muted)">${inboxOnly ? tt('收件箱已清空，没有待审批线程', 'Inbox zero — no pending approvals') : tt('没有匹配的线程', 'No matching threads')}</div>`;
+      box.innerHTML = `<div style="padding:18px 10px;text-align:center;font-size:12px;color:var(--ar-dim)">${inboxOnly ? tt('暂无待处理项', 'Inbox zero') : tt('无匹配线程', 'No matches')}</div>`;
       return;
     }
 
@@ -466,9 +465,18 @@
     openSheet($('modelSheet'));
   }
 
-  /* ---------------- Chat Feed, Editorial Stream & L4 Approval Cards ---------------- */
+  /* ---------------- Chat Feed, Quote Reply & L4 Approval Cards ---------------- */
   let pendingAttachment = null;
+  let pendingQuote = null;
   let sending = false;
+
+  function setQuote(text) {
+    pendingQuote = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!pendingQuote) { $('quoteBar').hidden = true; return; }
+    $('quoteText').textContent = `${tt('引用', 'Quote')}: ${pendingQuote}`;
+    $('quoteBar').hidden = false;
+    $('chatInput').focus();
+  }
 
   function parseActions(content) {
     const actions = [];
@@ -501,14 +509,13 @@
       const hero = document.createElement('div');
       hero.className = 'empty-hero';
       hero.innerHTML = `
-        ${GHOST_SVG(46)}
-        <h2>${tt('Ghost Bot', 'Ghost Bot')}</h2>
-        <p>${tt('极简工作区 · 本地按 Format 8 行为树驱动，也可随时接入电脑端 The Harness。', 'Minimalist workspace driven by Format 8 Behavior Tree, or connected to desktop The Harness.')}</p>
+        ${GHOST_SVG(44)}
+        <h2>Ghost Bot</h2>
         <div class="starter-grid">
-          <button class="starter-chip" data-q="${tt('帮我把下面这段文字提炼成 3 条核心结论', 'Summarize my next text in 3 crisp bullets')}"><b>${tt('提炼要点', 'Summarize')}</b><small>${tt('快速梳理长文结论', '3-bullet digest')}</small></button>
-          <button class="starter-chip" data-q="${tt('帮我记一条长期记忆：我偏好先给结论再展开细节的简洁风格', 'Remember I prefer conclusion-first concise replies')}"><b>${tt('写长期记忆', 'Save memory')}</b><small>${tt('走 L4 审批确认', 'L4 gated')}</small></button>
-          <button class="starter-chip" data-q="${tt('帮我安排明天下午 3 点 30 分的项目同步会，并设置提醒', 'Schedule a project sync tomorrow at 3:30 PM')}"><b>${tt('安排日程', 'Schedule')}</b><small>${tt('写入提醒与日历', 'Calendar + alert')}</small></button>
-          <button class="starter-chip" data-q="${tt('帮我起草一封简洁礼貌的会议跟进邮件', 'Draft a concise follow-up email')}"><b>${tt('起草邮件', 'Draft email')}</b><small>${tt('确认后调起系统邮箱', 'Confirm before send')}</small></button>
+          <button class="starter-chip" data-q="${tt('帮我把下面这段文字提炼成 3 条核心结论', 'Summarize my next text in 3 bullets')}"><b>${tt('提炼要点', 'Summarize')}</b><small>${tt('3 条结论', '3 bullets')}</small></button>
+          <button class="starter-chip" data-q="${tt('帮我记一条长期记忆：我偏好先给结论再展开细节的简洁风格', 'Remember I prefer conclusion-first replies')}"><b>${tt('写记忆', 'Memory')}</b><small>L4</small></button>
+          <button class="starter-chip" data-q="${tt('帮我安排明天下午 3 点 30 分的项目同步会，并设置提醒', 'Schedule a project sync tomorrow at 3:30 PM')}"><b>${tt('排日程', 'Schedule')}</b><small>${tt('日历提醒', 'Calendar')}</small></button>
+          <button class="starter-chip" data-q="${tt('帮我起草一封简洁礼貌的会议跟进邮件', 'Draft a concise follow-up email')}"><b>${tt('起草邮件', 'Draft email')}</b><small>L4</small></button>
         </div>`;
       hero.querySelectorAll('.starter-chip').forEach((btn) => {
         btn.onclick = () => { $('chatInput').value = btn.dataset.q; sendMessage(); };
@@ -521,7 +528,8 @@
       const wrap = document.createElement('div');
       wrap.className = `msg ${m.role}`;
       if (m.role === 'user') {
-        wrap.innerHTML = `<div class="user-bubble">${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>`;
+        const qHtml = m.quote ? `<div class="quote-inline">${escapeHtml(m.quote)}</div>` : '';
+        wrap.innerHTML = `<div class="user-bubble">${qHtml}${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>`;
       } else {
         const modelTag = m.model || state.llm.model || 'Ghost Bot';
         const head = document.createElement('div');
@@ -571,6 +579,11 @@
           btnCopy.textContent = tt('复制', 'Copy');
           btnCopy.onclick = () => copyToClipboard(m.content || '');
           foot.appendChild(btnCopy);
+          const btnQuote = document.createElement('button');
+          btnQuote.className = 'asst-act';
+          btnQuote.textContent = tt('引用', 'Quote');
+          btnQuote.onclick = () => setQuote(m.content || '');
+          foot.appendChild(btnQuote);
           if (idx === sess.messages.length - 1 && !sending) {
             const btnRetry = document.createElement('button');
             btnRetry.className = 'asst-act';
@@ -643,7 +656,7 @@
       const ev = { id: 'c_' + Date.now(), title: parts[0] || tt('新日程', 'New event'), when: parts[1] || '', kind: parts[2] || 'task' };
       state.calendar.push(ev);
       renderCalendar();
-      if (hasNative && typeof window.GhostBridge.notify === 'function') {
+      if (!state.focusMode && hasNative && typeof window.GhostBridge.notify === 'function') {
         window.GhostBridge.notify(tt('Ghost Bot 日程已写入', 'Event Scheduled'), `${ev.title} (${ev.when})`, 'ghostbot_reminders');
       }
       toast(tt('已写入日程', 'Added to calendar'));
@@ -754,7 +767,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     $('btnSend').disabled = true;
     renderChat();
     try {
-      const history = sess.messages.slice(0, -1).slice(-14).map((m) => ({ role: m.role, content: m.content }));
+      const history = sess.messages.slice(0, -1).slice(-14).map((m) => ({ role: m.role, content: m.apiContent || m.content }));
       const reply = await callLlm([{ role: 'system', content: buildSystemPrompt() }, ...history]);
       const { cleaned, actions } = parseActions(reply);
       placeholder.pending = false;
@@ -814,7 +827,11 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       ms: sim.duration_ms,
     };
 
-    sess.messages.push({ role: 'user', content: text, ts: Date.now() });
+    const quoteVal = pendingQuote;
+    pendingQuote = null;
+    $('quoteBar').hidden = true;
+    const msgContent = quoteVal ? `> ${quoteVal}\n\n${text}` : text;
+    sess.messages.push({ role: 'user', content: text, quote: quoteVal || '', apiContent: msgContent, ts: Date.now() });
     const placeholder = { role: 'assistant', content: '', pending: true, model: state.llm.model || 'Ghost Bot', trace, ts: Date.now(), actions: [] };
     sess.messages.push(placeholder);
     inp.value = '';
@@ -1287,7 +1304,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const box = $('memoryList');
     box.innerHTML = '';
     if (!state.memories.length) {
-      box.innerHTML = `<div class="empty-box">${tt('暂无长期记忆，可在上方添加或直接在对话中让 Ghost Bot 记住。', 'No memories yet. Add one above or ask Ghost Bot in chat.')}</div>`;
+      box.innerHTML = `<div class="empty-box">${tt('暂无记忆', 'No memories')}</div>`;
       return;
     }
     state.memories.forEach((m) => {
@@ -1316,8 +1333,8 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     });
     const lateWarn = (cst.getUTCHours() < 7 || cst.getUTCHours() >= 23) ? tt('（深夜时段）', ' (late night)') : '';
     $('tzResult').innerHTML = `<b>${tt('北京时间', 'Beijing')}: ${cstStr} CST</b><br>${conflicts.length
-      ? `<span style="color:var(--bad);font-weight:600">⚠ ${tt('冲突', 'Conflict')}: ${escapeHtml(conflicts.map((c) => c.title).join('、'))}</span>`
-      : `<span style="color:var(--ok)">✓ ${tt('无冲突', 'Clear')}${lateWarn}</span>`}`;
+      ? `<span style="color:var(--ar-outcome-failed);font-weight:600">⚠ ${tt('冲突', 'Conflict')}: ${escapeHtml(conflicts.map((c) => c.title).join('、'))}</span>`
+      : `<span style="color:var(--ar-outcome-done)">✓ ${tt('无冲突', 'Clear')}${lateWarn}</span>`}`;
   }
 
   function renderCalendar() {
@@ -1325,7 +1342,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const box = $('calendarList');
     box.innerHTML = '';
     if (!state.calendar.length) {
-      box.innerHTML = `<div class="empty-box">${tt('暂无日程，点右上角「+ 新建」或在对话中安排。', 'No scheduled events yet. Tap + Event or ask in chat.')}</div>`;
+      box.innerHTML = `<div class="empty-box">${tt('暂无日程', 'No events')}</div>`;
       return;
     }
     const sorted = [...state.calendar].sort((a, b) => (a.when || '').localeCompare(b.when || ''));
@@ -1472,6 +1489,21 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     inboxOnly = !inboxOnly;
     $('btnInboxToggle').setAttribute('aria-pressed', String(inboxOnly));
     renderSessionsList();
+  };
+  $('btnOwnerStatus').onclick = () => {
+    state.focusMode = !state.focusMode;
+    saveState(); updateHeader();
+    toast(state.focusMode ? tt('已切换为专注中（静默本地提醒）', 'Focus mode (muted)') : tt('已切换为在线', 'Online'));
+  };
+  $('btnClearQuote').onclick = () => setQuote('');
+  $('chatFeed').addEventListener('scroll', () => {
+    const f = $('chatFeed');
+    const dist = f.scrollHeight - f.scrollTop - f.clientHeight;
+    $('btnScrollBottom').hidden = dist <= 48;
+  });
+  $('btnScrollBottom').onclick = () => {
+    const f = $('chatFeed');
+    f.scrollTo({ top: f.scrollHeight, behavior: 'smooth' });
   };
   $('threadSearch').oninput = () => { threadQuery = $('threadSearch').value; renderSessionsList(); };
 
