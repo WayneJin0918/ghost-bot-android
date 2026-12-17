@@ -1,11 +1,11 @@
 # Ghost Bot Android APK（基于 The Harness）
 
-为 [`EvolvingLMMs-Lab/the-harness`](https://github.com/EvolvingLMMs-Lab/the-harness) 打造的**双模式一体**安卓客户端（Android 7.0+ / API 24+，包名 `com.lmmslab.ghostbot`），沿用官方 Ghost Bot 视觉规范（Pearl Light / Midnight Dark、品牌青色 `#087f9c` / `#06b6d4` 与官方图标）。
+为 [`EvolvingLMMs-Lab/the-harness`](https://github.com/EvolvingLMMs-Lab/the-harness) 打造的**双模式一体**安卓客户端（Android 7.0+ / API 24+，包名 `com.lmmslab.ghostbot`），全面对齐桌面端 `v0.93.0` 官方视觉、通用 Ghost Bot 默认人设与 **Format 8 标准行为树可视化引擎**。
 
 ## 给桌面端 Ghost Bot 的一键配置说明
 
 > 如果你是桌面端 Ghost Bot，正在帮主人配置手机端接入，请按下面 3 步执行：
-> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.0.1.apk](dist/GhostBot-Android-v1.0.1.apk)（也在 GitHub Releases `v1.0.1` 中）。
+> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.1.0.apk](dist/GhostBot-Android-v1.1.0.apk)（也在 GitHub Releases `v1.1.0` 中）。
 > 2. **确认本机 `the-harness` Host 正在运行**（若需要终端直接打印配对二维码，可选装 `pip install qrcode`）。
 > 3. **启动局域网 / Tailscale 配对桥接**（零第三方依赖，仅用 Python 标准库）：
 >    ```bash
@@ -16,41 +16,32 @@
 >      python3 companion/harness_mobile_bridge.py --target http://127.0.0.1:<端口> --token <token> --port 8765
 >      ```
 >    - 若桌面端有系统防火墙，放行 TCP `8765`（仅限局域网/Tailscale）。
->    - 把终端输出的 `http://<局域网或Tailscale_IP>:8765/?token=...`（及二维码）发给主人，在手机 App「连接与设置」扫码或粘贴即可接入。
+>    - 把终端输出的 `http://<局域网或Tailscale_IP>:8765/?token=...`（及二维码）发给主人，在手机 App「设置」扫码或粘贴即可接入。
+
+---
+
+## v1.1.0 核心特性（对齐桌面端）
+
+1. **桌面同款 Format 8 原子行为树可视化与管理**
+   - 内置官方标准单根 **Format 8 行为树**（50 个规范节点：`root` → `safety` 安全门控 / `context_assembly` 上下文装配 / `dispatch` 事件调度 / `self_maintenance` 自主维护），支持**一键重置行为树**恢复默认。
+   - 移植桌面端 **Constellation 原子几何画布**：组合圆节点（`Parallel ⇉`、`Selector ?`、`Sequence →`）与动作叶方圆节点（`inject`、`skill`、`wake`、`remind`、`stop`、`nothing`），支持单指平移、双指捏合缩放、原地折叠展开。
+   - 支持 **4 种布局**（`◎ 中心辐射`、`↑ 向上生长`、`↓ 自上而下`、`→ 从左到右`）与 **`≡ 列表大纲`** 自由切换。
+   - 内置 **Format 8 干跑模拟器（Simulate）**：选择事件/事实探针或直接在节点详情点击「模拟触发」，实时点亮执行路径、上下文注入与 `0-LLM` / `LLM` 判定结果。
+   - 点击任意节点弹出底部详情面板，查看 `when` / `do` AST、启停软规则、添加自定义子节点（自定义 `inject` 节点会在手机本地对话中实时生效）、保护 L4 硬约束节点。
+   - 配对电脑端后，还可在行为树顶部一键 **「同步电脑」** 直接在手机画布查看电脑端 `/api/agent/tree` 实时行为树。
+2. **默认通用 Ghost Bot（精简纯净）**
+   - 默认通用个人助手人设（不再内置特定场景模板），空日程、空记忆清爽开箱，支持自定义 `SOUL.md`、长期记忆与 L4 审批卡。
+   - 精简日程（时区换算与新建改为按需折叠/弹窗）与设置页布局，底部导航统一为桌面同款线性 SVG 图标。
+3. **双模式运行**
+   - **远程完整模式**：扫码或输入桥接地址直连电脑/服务器完整版 `the-harness`，支持后台每 15 秒轮询 `/api/agent/notifications` 与 `/api/agent/approvals` 推送 Android 系统通知。
+   - **手机本地独立模式**：支持 DeepSeek、OpenAI、Anthropic Claude、Google Gemini、OpenRouter 及自定义 OpenAI 兼容接口，Key 仅存本机，经 Android 原生 HTTP 通道直连。
 
 ---
 
 ## 安装 APK 到安卓手机
 
-1. 从仓库的 [dist/GhostBot-Android-v1.0.1.apk](dist/GhostBot-Android-v1.0.1.apk) 或本仓库 **Releases (`v1.0.1`)** 下载 APK 并传到安卓手机。
-2. 点击安装；如系统提示「未知来源」或测试签名提醒，允许安装即可（当前使用 debug 签名方便个人直接侧载；如需公开发布可替换为 release keystore 重新签名）。
-
----
-
-## 两种使用模式
-
-### 模式一：远程连接电脑 / 服务器完整版 Ghost Bot（推荐）
-
-由于桌面端 `the-harness` Host 默认仅监听 `127.0.0.1`，通过 [`companion/harness_mobile_bridge.py`](companion/harness_mobile_bridge.py) 可在局域网 / Tailscale 下安全转发：
-
-- 在手机上打开 **Ghost Bot** → 底部 **「连接与设置」**（或右上角 **「连电脑」**）：
-  - 点击 **「扫码配对电脑端」** 扫描终端二维码，或直接粘贴 `http://<IP>:8765/?token=...` 并点击 **「保存并连接」**。
-  - 连上后可使用完整版 Ghost Bot（文件系统、Git 技能树、MCP 工具、渠道会话、文件上传与下载），并每 15 秒轮询 `/api/agent/notifications` 与 `/api/agent/approvals` 推送原生 Android L4 审批通知。
-  - 切回手机本地界面：点顶部/悬浮返回按钮或系统返回键。
-
-> 安全建议：请仅在可信的局域网 Wi-Fi 或 Tailscale / WireGuard 私有网络下运行桥接脚本，不要将无 TLS 的桥接端口直接暴露到公网。
-
-### 模式二：手机本地独立模式（无需电脑）
-
-外出或没开电脑时，也可以直接把手机当成轻量版 Ghost Bot 使用：
-
-1. 打开 **「连接与设置」** → **「手机本地模式 · 模型 API 配置」**。
-2. 选择预设服务商（支持 **DeepSeek、OpenAI、Anthropic Claude、Google Gemini、OpenRouter** 及自定义 **OpenAI 兼容接口**），填入 API Key 保存（仅存本机 `SharedPreferences`，经 Android 原生通道直连，无跨域问题）。
-3. 内置能力：
-   - **多会话对话 & 文件附件**：支持附加 `.txt/.md/.csv/.json/.py` 等文本材料一起分析。
-   - **跨时区日程 & 冲突检测**：内置美东/美西/伦敦/欧洲/东京 → 北京时间（UTC+8）换算，自动检查冲突与深夜提醒，支持一键推送 Android 通知。
-   - **交互式技能树（Format 8）& 长期记忆（MEMORY）**：随时开关 `L4 审批门控`、`材料查漏`、`导师定位与风评`、`跨时区日程预约`、`面试 PPT 策划` 分支；写日程、记记忆、起草邮件均弹出 **L4 审批卡** 确认。
-   - **可编辑 `SOUL.md`**：一键切换「默认 Ghost Bot」与「申请助手人设」，支持浅色/深色主题和中英文切换。
+1. 从仓库 [dist/GhostBot-Android-v1.1.0.apk](dist/GhostBot-Android-v1.1.0.apk) 或 **Releases (`v1.1.0`)** 下载 APK。
+2. 传到手机点击安装（已安装 `v1.0.x` 可直接覆盖升级，行为树会自动迁移到 Format 8）。
 
 ---
 
@@ -62,5 +53,5 @@
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 gradle assembleRelease --no-daemon
-cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.0.1.apk
+cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.1.0.apk
 ```

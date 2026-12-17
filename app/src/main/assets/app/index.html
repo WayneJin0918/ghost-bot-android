@@ -10,7 +10,9 @@
   <div id="app" class="shell">
     <!-- Top bar -->
     <header class="topbar">
-      <button class="icon-btn" id="btnSessions" aria-label="会话列表">☰</button>
+      <button class="icon-btn" id="btnSessions" aria-label="会话列表">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+      </button>
       <div class="brand">
         <span class="brand-logo" id="brandLogo"></span>
         <div class="brand-text">
@@ -20,7 +22,9 @@
       </div>
       <div class="top-actions">
         <button class="mode-pill" id="btnQuickRemote">连电脑</button>
-        <button class="icon-btn" id="btnTheme" aria-label="切换主题">◐</button>
+        <button class="icon-btn" id="btnTheme" aria-label="切换主题">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
+        </button>
       </div>
     </header>
 
@@ -33,7 +37,7 @@
       </div>
       <div class="drawer-list" id="sessionsList"></div>
       <div class="drawer-foot">
-        <small>Ghost Bot Android v1.0 · The Harness</small>
+        <small>Ghost Bot Android v1.1 · The Harness</small>
       </div>
     </aside>
 
@@ -44,22 +48,109 @@
         <div class="chat-feed" id="chatFeed"></div>
         <div class="attach-strip" id="attachStrip" hidden></div>
         <div class="composer">
-          <label class="cmp-attach" title="附加文本/CSV/MD">
-            <span>＋</span>
-            <input type="file" id="fileInput" accept=".txt,.md,.csv,.tsv,.json,.jsonl,.py,.log,text/*" hidden>
+          <label class="cmp-attach" title="附加文本/代码/CSV/MD">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <input type="file" id="fileInput" accept=".txt,.md,.csv,.tsv,.json,.jsonl,.py,.js,.ts,.log,text/*" hidden>
           </label>
           <textarea id="chatInput" rows="1" placeholder="发消息给 Ghost Bot…"></textarea>
-          <button class="cmp-send" id="btnSend" aria-label="发送">↑</button>
+          <button class="cmp-send" id="btnSend" aria-label="发送">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
         </div>
       </section>
 
-      <!-- 2. Calendar Tab -->
+      <!-- 2. Behavior Tree & Memory Tab (Desktop-aligned Format 8) -->
+      <section class="page" id="page-tree">
+        <div class="bt-headbar">
+          <div class="seg-ctrl" role="tablist">
+            <button type="button" class="seg-btn active" data-brain-view="tree" data-i18n="seg_tree">行为树</button>
+            <button type="button" class="seg-btn" data-brain-view="memory" data-i18n="seg_mem">记忆</button>
+          </div>
+          <div class="bt-tools" id="btTools">
+            <button type="button" class="pill-btn" id="btnTreeSync" hidden title="同步电脑端实时行为树">同步电脑</button>
+            <button type="button" class="pill-btn" id="btnSimToggle" aria-pressed="false" data-i18n="btn_sim">模拟</button>
+            <button type="button" class="pill-btn" id="btnAddNode" title="添加自定义节点">+ 节点</button>
+            <button type="button" class="pill-btn danger-ghost" id="btnResetTree" title="重置为默认 Format 8 行为树" data-i18n="btn_reset">重置</button>
+          </div>
+        </div>
+
+        <!-- Behavior Tree Canvas & Outline Subview -->
+        <div class="bt-workspace" id="brainTreeView">
+          <!-- Slim search bar -->
+          <div class="bt-searchbar">
+            <input type="search" id="btSearch" placeholder="搜索节点名称或功能…" autocomplete="off">
+            <button type="button" class="pill-btn sm" id="btnToggleExpandAll" title="展开或收拢分支">展开</button>
+          </div>
+
+          <!-- Collapsible Dry-Run Simulate Bar -->
+          <div class="bt-simbar" id="btSimBar" hidden>
+            <div class="bt-sim-row">
+              <select id="simPreset"></select>
+              <button type="button" class="btn-sm pri" id="btnSimRun" data-i18n="run">运行</button>
+              <button type="button" class="btn-sm" id="btnSimClear" data-i18n="clear">清除</button>
+            </div>
+            <div class="bt-sim-res" id="btSimRes"></div>
+          </div>
+
+          <!-- Interactive Desktop-aligned Atomic BT Canvas -->
+          <div class="bt-stage" id="btStage">
+            <div class="st-hud" id="stHud"></div>
+            <div class="st-canvas" id="stCanvas"></div>
+            <div class="st-legend" id="stLegend">
+              <span><i class="sw sw-comp"></i><em data-i18n="leg_comp">组合</em></span>
+              <span><i class="sw sw-leaf"></i><em data-i18n="leg_leaf">动作</em></span>
+              <span><i class="sw sw-gate"></i><em data-i18n="leg_gate">条件</em></span>
+            </div>
+            <div class="st-zoom" id="stZoom">
+              <button type="button" class="z-btn" data-st-zoom-out aria-label="缩小">−</button>
+              <span class="st-zoom-val" data-st-zoom-val>100%</span>
+              <button type="button" class="z-btn" data-st-zoom-in aria-label="放大">+</button>
+              <button type="button" class="z-btn fit" data-st-zoom-fit data-i18n="fit">适配</button>
+              <button type="button" class="z-btn layout-trigger" id="btnLayoutMenu" aria-label="布局">◎ ▾</button>
+              <div class="st-layout-pop" id="stLayoutPop" hidden></div>
+            </div>
+          </div>
+
+          <!-- Outline List Subview (toggled from layout popover) -->
+          <div class="bt-outline" id="btOutline" hidden></div>
+        </div>
+
+        <!-- Memory Subview -->
+        <div class="brain-memory" id="brainMemoryView" hidden>
+          <div class="scroll-pad">
+            <div class="card">
+              <div class="card-hd">
+                <b data-i18n="memory_title">长期记忆（MEMORY）</b>
+                <small id="memCount"></small>
+              </div>
+              <div class="form-row mem-add-row">
+                <input type="text" id="memInput" placeholder="输入希望 Ghost Bot 记住的偏好或事实…">
+                <button class="btn pri" id="btnAddMem" data-i18n="remember">记住</button>
+              </div>
+            </div>
+            <div id="memoryList" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Streamlined Calendar Tab -->
       <section class="page" id="page-calendar">
+        <div class="page-headbar">
+          <div>
+            <b data-i18n="cal_title">日程与提醒</b>
+            <small id="calCount" class="muted-inline"></small>
+          </div>
+          <div class="head-acts">
+            <button type="button" class="pill-btn" id="btnToggleTz" aria-expanded="false" data-i18n="tz_btn">时区换算</button>
+            <button type="button" class="btn-sm pri" id="btnOpenAddEvent" data-i18n="new_event">+ 新建</button>
+          </div>
+        </div>
         <div class="scroll-pad">
-          <div class="card">
+          <!-- Collapsible Timezone Helper (hidden by default for clean canvas) -->
+          <div class="card" id="tzCard" hidden>
             <div class="card-hd">
-              <b data-i18n="tz_title">跨时区速算（面试 / DDL）</b>
-              <span class="tag teal">CST UTC+8</span>
+              <b data-i18n="tz_title">跨时区换算</b>
+              <span class="tag teal">UTC+8</span>
             </div>
             <div class="tz-grid">
               <input type="datetime-local" id="tzInput">
@@ -72,146 +163,218 @@
                 <option value="540">东京 JST (UTC+9)</option>
               </select>
             </div>
-            <div class="tz-result" id="tzResult">选择时间自动换算为北京时间并检测下方日程冲突</div>
+            <div class="tz-result" id="tzResult">选择时间自动换算为北京时间并检测日程冲突</div>
           </div>
 
-          <div class="card">
-            <div class="card-hd">
-              <b data-i18n="add_event">添加日程 / 截止日期</b>
-            </div>
-            <div class="form-col">
-              <input type="text" id="evTitle" placeholder="例如：MIT CSAIL 技术面试 / 交材料 DDL">
-              <div class="form-row">
-                <input type="datetime-local" id="evTime">
-                <select id="evKind">
-                  <option value="interview">面试</option>
-                  <option value="deadline">截止日 DDL</option>
-                  <option value="prep">筹备任务</option>
-                  <option value="meeting">组会/会议</option>
-                </select>
-              </div>
-              <button class="btn pri full" id="btnAddEvent">写入日程并开启提醒</button>
-            </div>
-          </div>
-
-          <div class="section-h">
-            <b data-i18n="upcoming">近期日程</b>
-            <small id="calCount"></small>
-          </div>
           <div id="calendarList" class="stack"></div>
         </div>
       </section>
 
-      <!-- 3. Skill Tree & Memory Tab -->
-      <section class="page" id="page-tree">
-        <div class="scroll-pad">
-          <div class="card">
-            <div class="card-hd">
-              <b data-i18n="tree_title">生长行为树 · Skill Tree</b>
-              <span class="tag teal">Format 8</span>
-            </div>
-            <p class="hint" data-i18n="tree_hint">开关下方分支即可控制本地 Ghost Bot 的能力与自动检查；对外发信和写日程均走审批卡确认。</p>
-            <div class="tree-viz" id="treeViz"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-hd">
-              <b data-i18n="memory_title">长期记忆（MEMORY）</b>
-              <small id="memCount"></small>
-            </div>
-            <div class="form-row mem-add-row" style="margin-bottom:10px">
-              <input type="text" id="memInput" placeholder="例如：GPA 3.88，研究方向多模态世界模型">
-              <button class="btn pri" id="btnAddMem">记住</button>
-            </div>
-            <div id="memoryList" class="stack"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. Connect & Settings Tab -->
+      <!-- 4. Streamlined Settings & Connect Tab -->
       <section class="page" id="page-connect">
         <div class="scroll-pad">
-          <!-- Remote Ghost Bot Host Card -->
+          <!-- Remote Host Pairing -->
           <div class="card highlight">
             <div class="card-hd">
-              <b>连接电脑 / 服务器完整版 Ghost Bot</b>
-              <span class="tag teal">完整内核</span>
+              <b data-i18n="remote_title">连接电脑端 The Harness</b>
+              <span class="tag teal" data-i18n="full_kernel">完整内核</span>
             </div>
-            <p class="hint">手机扫码或粘贴链接，直接连上电脑里的 The Harness（支持完整文件操作、Git 技能树、MCP、渠道和后台审批通知）。</p>
-            <button class="btn pri full big" id="btnScanQr">扫码配对电脑端（推荐）</button>
-            <div class="form-col" style="margin-top:12px">
-              <input type="text" id="remoteName" placeholder="主机备注（例如：实验室服务器 / MacBook）">
-              <input type="url" id="remoteUrl" placeholder="粘贴完整链接或地址 http://192.168.x.x:8765/?token=...">
-              <input type="text" id="remoteToken" placeholder="Session Token（若链接已含 ?token= 可留空）">
-              <div class="form-row">
-                <button class="btn" id="btnTestRemote">测试连通</button>
-                <button class="btn pri" id="btnOpenRemote">保存并连接</button>
-              </div>
-            </div>
-            <div class="status-msg" id="remoteStatus"></div>
+            <p class="hint" data-i18n="remote_hint">扫码或输入桥接地址，接入电脑 / 服务器上的完整版 Ghost Bot（文件系统、Git 行为树、MCP、渠道与后台审批通知）。</p>
+            <button class="btn pri full big" id="btnScanQr" data-i18n="scan_qr">扫码配对电脑端</button>
             <div id="savedHosts" class="stack" style="margin-top:10px"></div>
+            <details class="fold-box" id="manualHostBox">
+              <summary data-i18n="manual_host">手动输入地址 / Token</summary>
+              <div class="form-col" style="margin-top:10px">
+                <input type="text" id="remoteName" placeholder="主机备注（例如：MacBook / 服务器）">
+                <input type="url" id="remoteUrl" placeholder="http://192.168.x.x:8765/?token=...">
+                <input type="text" id="remoteToken" placeholder="Session Token（链接已含 ?token= 可留空）">
+                <div class="form-row">
+                  <button class="btn" id="btnTestRemote" data-i18n="test_conn">测试连通</button>
+                  <button class="btn pri" id="btnOpenRemote" data-i18n="save_connect">保存并连接</button>
+                </div>
+              </div>
+            </details>
+            <div class="status-msg" id="remoteStatus"></div>
           </div>
 
-          <!-- Standalone On-Device LLM Settings -->
+          <!-- Standalone Local Model -->
           <div class="card">
             <div class="card-hd">
-              <b>手机本地模式 · 模型 API 配置</b>
-              <span class="tag">无电脑可用</span>
+              <b data-i18n="llm_title">手机本地模型 API</b>
+              <span class="tag" data-i18n="standalone">离线电脑可用</span>
             </div>
-            <p class="hint">API Key 仅保存在你手机本地，请求通过 Android 原生通道直连模型服务商。</p>
+            <p class="hint" data-i18n="llm_hint">API Key 仅存于本机，经 Android 原生网络通道直连模型服务商。</p>
             <div class="form-col">
-              <label class="lbl">服务商预设</label>
+              <label class="lbl" data-i18n="provider">服务商预设</label>
               <select id="llmPreset">
-                <option value="openai">OpenAI (GPT-4o / 4.1)</option>
                 <option value="deepseek">DeepSeek (deepseek-chat / reasoner)</option>
+                <option value="openai">OpenAI (GPT-4o / 4.1)</option>
                 <option value="anthropic">Anthropic Claude</option>
                 <option value="gemini">Google Gemini</option>
                 <option value="openrouter">OpenRouter</option>
                 <option value="custom">自定义 OpenAI 兼容接口</option>
               </select>
               <label class="lbl">API Base URL</label>
-              <input type="url" id="llmBaseUrl" placeholder="https://api.openai.com/v1">
-              <label class="lbl">模型名称</label>
-              <input type="text" id="llmModel" placeholder="gpt-4o-mini">
+              <input type="url" id="llmBaseUrl" placeholder="https://api.deepseek.com/v1">
+              <label class="lbl" data-i18n="model_name">模型名称</label>
+              <input type="text" id="llmModel" placeholder="deepseek-chat">
               <label class="lbl">API Key</label>
               <input type="password" id="llmKey" placeholder="sk-...">
               <div class="form-row">
-                <button class="btn" id="btnTestLlm">测试模型</button>
-                <button class="btn pri" id="btnSaveLlm">保存配置</button>
+                <button class="btn" id="btnTestLlm" data-i18n="test_llm">测试模型</button>
+                <button class="btn pri" id="btnSaveLlm" data-i18n="save_cfg">保存配置</button>
               </div>
               <div class="status-msg" id="llmStatus"></div>
             </div>
           </div>
 
-          <!-- Persona SOUL.md -->
+          <!-- Identity SOUL.md & Preferences -->
           <div class="card">
             <div class="card-hd">
-              <b>人设（SOUL.md）与外观</b>
+              <b data-i18n="soul_title">身份（SOUL.md）与偏好</b>
             </div>
-            <div class="form-col">
-              <div class="form-row">
-                <button class="btn" id="btnPresetDefault">默认 Ghost Bot</button>
-                <button class="btn" id="btnPresetApplicant">申请助手人设</button>
-              </div>
-              <textarea id="soulText" rows="5"></textarea>
-              <div class="form-row">
-                <button class="btn" id="btnToggleLang">中 / EN</button>
-                <button class="btn pri" id="btnSaveSoul">保存人设</button>
-              </div>
+            <div class="pref-row">
+              <span data-i18n="lang_pref">界面语言</span>
+              <button class="btn-sm" id="btnToggleLang">中文 / EN</button>
             </div>
+            <details class="fold-box" style="margin-top:8px">
+              <summary data-i18n="edit_soul">编辑本地 SOUL.md</summary>
+              <div class="form-col" style="margin-top:10px">
+                <textarea id="soulText" rows="5"></textarea>
+                <div class="form-row">
+                  <button class="btn" id="btnResetSoul" data-i18n="reset_soul">恢复默认</button>
+                  <button class="btn pri" id="btnSaveSoul" data-i18n="save_soul">保存</button>
+                </div>
+              </div>
+            </details>
+            <div class="ver-foot">Ghost Bot Android v1.1.0 · Format 8 Behavior Tree</div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom navigation bar -->
+    <!-- Bottom navigation bar (clean desktop-style SVG icons) -->
     <nav class="tabbar">
-      <button class="tab active" data-tab="chat"><span class="ti">💬</span><span data-i18n="tab_chat">对话</span></button>
-      <button class="tab" data-tab="calendar"><span class="ti">📅</span><span data-i18n="tab_cal">日程</span></button>
-      <button class="tab" data-tab="tree"><span class="ti">🌿</span><span data-i18n="tab_tree">技能树</span></button>
-      <button class="tab" data-tab="connect"><span class="ti">🔗</span><span data-i18n="tab_connect">连接与设置</span></button>
+      <button class="tab active" data-tab="chat">
+        <svg class="ti-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L3 21l1.5-5.5A8.5 8.5 0 1 1 21 12Z"/></svg>
+        <span data-i18n="tab_chat">对话</span>
+      </button>
+      <button class="tab" data-tab="tree">
+        <svg class="ti-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M12 7.5V12m0 0-6 3.5m6-3.5 6 3.5"/></svg>
+        <span data-i18n="tab_tree">行为树</span>
+      </button>
+      <button class="tab" data-tab="calendar">
+        <svg class="ti-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        <span data-i18n="tab_cal">日程</span>
+      </button>
+      <button class="tab" data-tab="connect">
+        <svg class="ti-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span data-i18n="tab_connect">设置</span>
+      </button>
     </nav>
   </div>
+
+  <!-- Modal / Bottom-sheet Scrim -->
+  <div class="sheet-scrim" id="sheetScrim" hidden></div>
+
+  <!-- Node Inspector Bottom Sheet -->
+  <div class="sheet" id="nodeSheet" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-hd">
+      <div class="sheet-title-wrap">
+        <b id="nsLabel"></b>
+        <code id="nsName"></code>
+      </div>
+      <button type="button" class="icon-btn sm" id="nsClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body" id="nsBody"></div>
+  </div>
+
+  <!-- Add Node Modal Sheet -->
+  <div class="sheet" id="addNodeSheet" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-hd">
+      <b data-i18n="add_node_title">添加行为树节点</b>
+      <button type="button" class="icon-btn sm" id="anClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-col">
+        <label class="lbl" data-i18n="an_parent">挂载父节点</label>
+        <select id="anParent"></select>
+        <div class="form-row">
+          <div>
+            <label class="lbl" data-i18n="an_kind">节点类型</label>
+            <select id="anKind">
+              <option value="leaf">动作叶 (Leaf)</option>
+              <option value="selector">选择组合 (Selector ?)</option>
+              <option value="sequence">顺序组合 (Sequence →)</option>
+              <option value="parallel">并行组合 (Parallel ⇉)</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl" data-i18n="an_label">显示名称</label>
+            <input type="text" id="anLabel" placeholder="例如：简洁回答规范">
+          </div>
+        </div>
+        <label class="lbl" data-i18n="an_when">触发条件 (when)</label>
+        <select id="anWhenPreset">
+          <option value="always">始终生效 (always)</option>
+          <option value="owner_message">收到主人消息 (owner.message)</option>
+          <option value="calendar_due">日程到期 (calendar.due)</option>
+          <option value="approval_waiting">等待审批 (approval.waiting)</option>
+        </select>
+        <div id="anDoGroup" class="form-col">
+          <label class="lbl" data-i18n="an_do">执行动作 (do)</label>
+          <select id="anDoKind">
+            <option value="inject">注入上下文规则 (inject)</option>
+            <option value="remind">提醒主人 (remind)</option>
+            <option value="wake">唤醒模型 (wake)</option>
+            <option value="nothing">静默过滤 (nothing)</option>
+            <option value="stop">停止当前操作 (stop)</option>
+          </select>
+          <textarea id="anDoArg" rows="3" placeholder="输入注入到上下文的行为指令或提醒内容…"></textarea>
+        </div>
+        <button type="button" class="btn pri full" id="btnConfirmAddNode" data-i18n="an_save">添加到行为树</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Calendar Event Sheet -->
+  <div class="sheet" id="eventSheet" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-hd">
+      <b data-i18n="add_event">新建日程 / 提醒</b>
+      <button type="button" class="icon-btn sm" id="evClose" aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-col">
+        <input type="text" id="evTitle" placeholder="日程标题，例如：周会 / 项目评审 / 截止时间">
+        <div class="form-row">
+          <input type="datetime-local" id="evTime">
+          <select id="evKind">
+            <option value="meeting">会议</option>
+            <option value="deadline">截止日</option>
+            <option value="task">待办</option>
+            <option value="reminder">提醒</option>
+          </select>
+        </div>
+        <button type="button" class="btn pri full" id="btnAddEvent" data-i18n="save_event">写入日程并提醒</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal Dialog -->
+  <div class="confirm-box" id="confirmBox" hidden>
+    <b id="cfTitle"></b>
+    <p id="cfText"></p>
+    <div class="form-row">
+      <button type="button" class="btn" id="cfCancel">取消</button>
+      <button type="button" class="btn danger" id="cfOk">确认</button>
+    </div>
+  </div>
+
+  <script src="tree_seed.js"></script>
+  <script src="skill_tree.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
