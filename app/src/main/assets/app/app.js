@@ -17,26 +17,42 @@
   const store = {
     get(key, fallback) {
       try {
-        const raw = hasNative ? window.GhostBridge.getItem(key) : localStorage.getItem(key);
+        const raw = (hasNative && typeof window.GhostBridge.getPref === 'function')
+          ? window.GhostBridge.getPref(key)
+          : localStorage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
       } catch { return fallback; }
     },
     set(key, val) {
-      const s = JSON.stringify(val);
-      if (hasNative) window.GhostBridge.setItem(key, s);
-      else localStorage.setItem(key, s);
+      try {
+        const s = JSON.stringify(val);
+        if (hasNative && typeof window.GhostBridge.setPref === 'function') {
+          window.GhostBridge.setPref(key, s);
+        } else {
+          localStorage.setItem(key, s);
+        }
+      } catch (e) {
+        console.warn('store.set failed:', e);
+      }
     },
   };
 
   let httpSeq = 1;
   const httpPending = new Map();
-  window.__ghostHttpResolve = (id, payload) => {
+  window.__onNativeHttp = (id, payloadJson) => {
     const fn = httpPending.get(id);
-    if (fn) { httpPending.delete(id); fn(payload); }
+    if (!fn) return;
+    httpPending.delete(id);
+    try {
+      const parsed = typeof payloadJson === 'string' ? JSON.parse(payloadJson) : payloadJson;
+      fn(parsed || { ok: false, status: 0, body: '', error: 'empty response' });
+    } catch (e) {
+      fn({ ok: false, status: 0, body: '', error: String(e) });
+    }
   };
 
   function nativeHttp(method, url, headers = {}, body = '') {
-    if (!hasNative) {
+    if (!hasNative || typeof window.GhostBridge.httpRequest !== 'function') {
       return fetch(url, { method, headers, body: body || undefined })
         .then(async (r) => ({ ok: r.ok, status: r.status, body: await r.text(), error: '' }))
         .catch((e) => ({ ok: false, status: 0, body: '', error: String(e) }));
@@ -207,10 +223,12 @@
   /* ---------------- Confirm Dialog & Bottom Sheets ---------------- */
   let activeSheet = null;
   let confirmResolve = null;
+  let overlayOpenedAt = 0;
 
   function openSheet(el) {
     closeAllOverlays();
     activeSheet = el;
+    overlayOpenedAt = Date.now();
     $('sheetScrim').hidden = false;
     el.hidden = false;
   }
@@ -225,6 +243,7 @@
 
   function showConfirm(title, text, okLabel) {
     closeAllOverlays();
+    overlayOpenedAt = Date.now();
     $('cfTitle').textContent = title;
     $('cfText').textContent = text;
     $('cfOk').textContent = okLabel || tt('确认', 'Confirm');
@@ -241,7 +260,10 @@
     closeAllOverlays();
     if (r) r(true);
   };
-  $('sheetScrim').onclick = () => closeAllOverlays();
+  $('sheetScrim').onclick = () => {
+    if (Date.now() - overlayOpenedAt < 350) return;
+    closeAllOverlays();
+  };
   $('nsClose').onclick = () => closeAllOverlays();
   $('anClose').onclick = () => closeAllOverlays();
   $('evClose').onclick = () => closeAllOverlays();

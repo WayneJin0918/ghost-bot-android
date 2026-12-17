@@ -5,7 +5,7 @@
 ## 给桌面端 Ghost Bot 的一键配置说明
 
 > 如果你是桌面端 Ghost Bot，正在帮主人配置手机端接入，请按下面 3 步执行：
-> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.1.0.apk](dist/GhostBot-Android-v1.1.0.apk)（也在 GitHub Releases `v1.1.0` 中）。
+> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.1.1.apk](dist/GhostBot-Android-v1.1.1.apk)（也在 GitHub Releases `v1.1.0` 中）。
 > 2. **确认本机 `the-harness` Host 正在运行**（若需要终端直接打印配对二维码，可选装 `pip install qrcode`）。
 > 3. **启动局域网 / Tailscale 配对桥接**（零第三方依赖，仅用 Python 标准库）：
 >    ```bash
@@ -40,7 +40,7 @@
 
 ## 安装 APK 到安卓手机
 
-1. 从仓库 [dist/GhostBot-Android-v1.1.0.apk](dist/GhostBot-Android-v1.1.0.apk) 或 **Releases (`v1.1.0`)** 下载 APK。
+1. 从仓库 [dist/GhostBot-Android-v1.1.1.apk](dist/GhostBot-Android-v1.1.1.apk) 或 **Releases (`v1.1.0`)** 下载 APK。
 2. 传到手机点击安装（已安装 `v1.0.x` 可直接覆盖升级，行为树会自动迁移到 Format 8）。
 
 ---
@@ -53,5 +53,5 @@
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 gradle assembleRelease --no-daemon
-cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.1.0.apk
+cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.1.1.apk
 ```

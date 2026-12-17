@@ -810,6 +810,7 @@
         : '';
 
       return `<g class="${cls}" transform="translate(${item.x}, ${item.y})" data-bt-sel="${esc(item.name)}" data-bt-node="${esc(item.name)}" role="button" aria-label="${esc(item.label)}">
+        <circle class="st-hit" cx="0" cy="0" r="${item.r + 12}" fill="transparent" />
         ${atomShapeSvg(item)}
         ${ATOM_ICONS[item.atom] || ATOM_ICONS.nothing}
         ${gateSvg}
@@ -899,10 +900,11 @@
       apply();
     };
 
-    // Multi-touch pinch + single-pointer pan
+    // Multi-touch pinch + single-pointer pan + reliable tap target tracking
     const pointers = new Map();
-    let dragging = false, moved = false;
+    let dragging = false, moved = false, capturedId = null;
     let startX = 0, startY = 0, origTx = 0, origTy = 0;
+    let downNodeName = '', downFoldName = '';
     let pinchDist = 0;
     let lastTapTime = 0, lastTapNode = '';
 
@@ -915,18 +917,21 @@
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) {
         dragging = false;
+        downNodeName = ''; downFoldName = '';
         const pts = [...pointers.values()];
         pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         return;
       }
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target && e.target.closest && e.target.closest('[data-bt-fold]')) return;
+      const foldHit = e.target && e.target.closest ? e.target.closest('[data-bt-fold]') : null;
+      const nodeHit = e.target && e.target.closest ? e.target.closest('[data-bt-sel]') : null;
+      downFoldName = foldHit ? foldHit.dataset.btFold : '';
+      downNodeName = nodeHit ? nodeHit.dataset.btSel : '';
       dragging = true;
       moved = false;
+      capturedId = null;
       startX = e.clientX; startY = e.clientY;
       origTx = state.tx; origTy = state.ty;
-      container.classList.add('panning');
-      try { svg.setPointerCapture(e.pointerId); } catch {}
     };
 
     svg.onpointermove = (e) => {
@@ -944,53 +949,62 @@
       }
       if (!dragging) return;
       const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
-      state.tx = origTx + dx;
-      state.ty = origTy + dy;
-      apply();
+      if (!moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        moved = true;
+        container.classList.add('panning');
+        if (capturedId === null) {
+          capturedId = e.pointerId;
+          try { svg.setPointerCapture(e.pointerId); } catch {}
+        }
+      }
+      if (moved) {
+        state.tx = origTx + dx;
+        state.ty = origTy + dy;
+        apply();
+      }
     };
 
     const endPtr = (e) => {
       pointers.delete(e.pointerId);
+      if (capturedId === e.pointerId) {
+        try { svg.releasePointerCapture(e.pointerId); } catch {}
+        capturedId = null;
+      }
       if (pointers.size < 2) pinchDist = 0;
       const wasTap = dragging && !moved;
+      const tapFold = downFoldName;
+      const tapNode = downNodeName;
       dragging = false;
+      downFoldName = '';
+      downNodeName = '';
       container.classList.remove('panning');
       if (!wasTap) return;
 
-      const foldEl = e.target && e.target.closest ? e.target.closest('[data-bt-fold]') : null;
-      if (foldEl && typeof opts.onFold === 'function') {
-        opts.onFold(foldEl.dataset.btFold);
+      if (tapFold && typeof opts.onFold === 'function') {
+        opts.onFold(tapFold);
         return;
       }
-      const nodeEl = e.target && e.target.closest ? e.target.closest('[data-bt-sel]') : null;
-      if (nodeEl) {
-        const name = nodeEl.dataset.btSel;
+      if (tapNode) {
         const now = Date.now();
-        if (lastTapNode === name && now - lastTapTime < 300 && typeof opts.onFold === 'function') {
-          const item = layout.byName && layout.byName.get(name);
+        if (lastTapNode === tapNode && now - lastTapTime < 300 && typeof opts.onFold === 'function') {
+          const item = layout.byName && layout.byName.get(tapNode);
           if (item && item.canFold) {
             lastTapTime = 0; lastTapNode = '';
-            opts.onFold(name);
+            opts.onFold(tapNode);
             return;
           }
         }
-        lastTapTime = now; lastTapNode = name;
-        if (typeof opts.onSelect === 'function') opts.onSelect(name);
+        lastTapTime = now; lastTapNode = tapNode;
+        if (typeof opts.onSelect === 'function') opts.onSelect(tapNode);
         return;
       }
       if (typeof opts.onBackgroundClick === 'function') opts.onBackgroundClick();
     };
     svg.onpointerup = endPtr;
-    svg.onpointercancel = (e) => { pointers.delete(e.pointerId); dragging = false; container.classList.remove('panning'); };
-
-    svg.onclick = (e) => {
-      // Fallback for fold badge click which skipped pointerdown capture
-      const foldEl = e.target && e.target.closest ? e.target.closest('[data-bt-fold]') : null;
-      if (foldEl && typeof opts.onFold === 'function') {
-        e.stopPropagation();
-        opts.onFold(foldEl.dataset.btFold);
-      }
+    svg.onpointercancel = (e) => {
+      pointers.delete(e.pointerId);
+      dragging = false; downFoldName = ''; downNodeName = ''; capturedId = null;
+      container.classList.remove('panning');
     };
 
     svg.onwheel = (e) => {
