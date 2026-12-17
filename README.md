@@ -5,7 +5,7 @@
 ## 给桌面端 Ghost Bot 的一键配置说明
 
 > 如果你是桌面端 Ghost Bot，正在帮主人配置手机端接入，请按下面 3 步执行：
-> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.1.1.apk](dist/GhostBot-Android-v1.1.1.apk)（也在 GitHub Releases `v1.1.0` 中）。
+> 1. **找到安装包给主人传到手机**：仓库内置 [dist/GhostBot-Android-v1.2.0.apk](dist/GhostBot-Android-v1.2.0.apk)（也在 GitHub Releases `v1.2.0` 中）。
 > 2. **确认本机 `the-harness` Host 正在运行**（若需要终端直接打印配对二维码，可选装 `pip install qrcode`）。
 > 3. **启动局域网 / Tailscale 配对桥接**（零第三方依赖，仅用 Python 标准库）：
 >    ```bash
@@ -20,7 +20,13 @@
 
 ---
 
-## v1.1.0 核心特性（对齐桌面端）
+## v1.2.0 核心特性（T3 Code 极简风格 + 桌面版 Format 8 行为树）
+
+0. **参考 T3 Code 的极简工作区交互**
+   - **Obsidian Dark / Editorial Paper Light 双主题**：极细 1px 描边、高对比黑白主按钮，彩色严格保留给实时状态信号（运行中/审批/行为树追踪）。
+   - **T3 悬浮圆角输入框（Floating Composer）**：输入区内嵌 **快速切换模型** 弹窗、**L4 审批 / 自动模式** 开关、附件图标与斜杠快捷指令（`/new` `/tree` `/cal` `/theme` `/reset`）。
+   - **无框编辑流对话 + 实时行为树追踪行**：每轮回复附带带语言头与一键复制的代码块、复制/重试栏，以及可点击的 `Format 8 · 命中节点 · +N ctx` 追踪芯片（点一下直接跳转行为树画布高亮该路径）；有待确认操作时自动在输入框上方浮现 **待审批跳转条**。
+   - **T3 线程侧边栏 + 优先收件箱（Priority Inbox）**：支持按待审批线程筛选、实时搜索、相对时间与底部电脑端 Host 连接状态栏。
 
 1. **桌面同款 Format 8 原子行为树可视化与管理**
    - 内置官方标准单根 **Format 8 行为树**（50 个规范节点：`root` → `safety` 安全门控 / `context_assembly` 上下文装配 / `dispatch` 事件调度 / `self_maintenance` 自主维护），支持**一键重置行为树**恢复默认。
@@ -40,7 +46,7 @@
 
 ## 安装 APK 到安卓手机
 
-1. 从仓库 [dist/GhostBot-Android-v1.1.1.apk](dist/GhostBot-Android-v1.1.1.apk) 或 **Releases (`v1.1.0`)** 下载 APK。
+1. 从仓库 [dist/GhostBot-Android-v1.2.0.apk](dist/GhostBot-Android-v1.2.0.apk) 或 **Releases (`v1.2.0`)** 下载 APK。
 2. 传到手机点击安装（已安装 `v1.0.x` 可直接覆盖升级，行为树会自动迁移到 Format 8）。
 
 ---
@@ -53,5 +59,5 @@
 export ANDROID_HOME=/path/to/android-sdk
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 gradle assembleRelease --no-daemon
-cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.1.1.apk
+cp app/build/outputs/apk/release/app-release.apk dist/GhostBot-Android-v1.2.0.apk
 ```

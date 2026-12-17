@@ -1,4 +1,4 @@
-/* Ghost Bot Android v1.1.0 — Dual-Mode App Controller (Desktop-aligned Format 8 BT + General Ghost Bot) */
+/* Ghost Bot Android v1.2.0 — T3 Code Minimalist Workspace + Format 8 Atomic Behavior Tree */
 (() => {
   'use strict';
 
@@ -13,7 +13,7 @@
         d="M41.50,56.74 A26.5,26.5 0 1,1 48.69,52.58 C48.61,52.70 48.24,53.13 48.20,53.26 C48.16,53.40 47.65,53.66 48.46,53.41 C49.26,53.16 52.04,52.05 53.05,51.76 C54.07,51.46 54.10,51.62 54.55,51.66 C54.99,51.70 55.38,51.84 55.72,51.99 C56.06,52.14 56.31,52.33 56.58,52.58 C56.84,52.82 56.85,52.61 57.31,53.48 C57.76,54.34 58.95,57.04 59.28,57.75 C59.10,57.65 58.78,57.62 58.22,57.11 C57.66,56.60 56.46,55.18 55.94,54.71 C55.41,54.24 55.47,54.28 55.08,54.30 C54.69,54.32 54.56,54.24 53.58,54.82 C52.61,55.40 50.25,57.18 49.20,57.79 C48.15,58.41 47.96,58.41 47.28,58.51 C46.60,58.61 45.93,58.68 45.14,58.40 C44.36,58.12 43.19,57.10 42.58,56.83 C41.97,56.55 41.68,56.75 41.50,56.74 Z M23.4,23.2 A1.6,1.6 0 0,1 25.0,24.8 V37.2 A1.6,1.6 0 0,1 23.4,38.8 A1.6,1.6 0 0,1 21.8,37.2 V24.8 A1.6,1.6 0 0,1 23.4,23.2 Z M40.6,23.2 A1.6,1.6 0 0,1 42.2,24.8 V37.2 A1.6,1.6 0 0,1 40.6,38.8 A1.6,1.6 0 0,1 39.0,37.2 V24.8 A1.6,1.6 0 0,1 40.6,23.2 Z"/>
     </svg>`;
 
-  /* ---------------- Native Storage & HTTP Bridge ---------------- */
+  /* ---------------- Native Storage & HTTP Bridge (Exact GhostBridge.kt Contract) ---------------- */
   const store = {
     get(key, fallback) {
       try {
@@ -31,9 +31,7 @@
         } else {
           localStorage.setItem(key, s);
         }
-      } catch (e) {
-        console.warn('store.set failed:', e);
-      }
+      } catch (e) { console.warn('store.set failed:', e); }
     },
   };
 
@@ -65,8 +63,17 @@
   }
 
   function toast(msg) {
-    if (hasNative) window.GhostBridge.toast(String(msg));
+    if (hasNative && typeof window.GhostBridge.toast === 'function') window.GhostBridge.toast(String(msg));
     else console.log('[Toast]', msg);
+  }
+
+  function copyToClipboard(text) {
+    if (hasNative && typeof window.GhostBridge.copyText === 'function') {
+      window.GhostBridge.copyText(String(text));
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(String(text)).catch(() => {});
+      toast(tt('已复制', 'Copied'));
+    }
   }
 
   /* ---------------- Pure General-Purpose Ghost Bot Defaults ---------------- */
@@ -76,48 +83,36 @@
 - 涉及写长期记忆、创建日程或起草对外邮件时，必须输出审批指令让用户先通过审批卡确认，绝不越权执行。`;
 
   const PRESETS = {
-    deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-    openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-    anthropic: { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-latest' },
-    gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash' },
-    openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-3.5-sonnet' },
-    custom: { baseUrl: '', model: '' },
+    deepseek: { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', models: ['deepseek-chat', 'deepseek-reasoner'] },
+    openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini'] },
+    anthropic: { label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-latest', models: ['claude-3-5-sonnet-latest', 'claude-3-7-sonnet-latest'] },
+    gemini: { label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', models: ['gemini-2.5-flash', 'gemini-2.5-pro'] },
+    openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-3.5-sonnet', models: ['anthropic/claude-3.5-sonnet', 'openai/gpt-4o-mini'] },
+    custom: { label: 'Custom', baseUrl: '', model: '', models: [] },
   };
 
   function cloneSeedTree() {
     return JSON.parse(JSON.stringify(window.GHOST_SEED_TREE || []));
   }
 
-  /* ---------------- Persistent App State (with clean v1.0 -> v1.1 migration) ---------------- */
+  /* ---------------- Persistent App State ---------------- */
   const rawState = store.get('ghost_state_v1', null) || {};
   const needsTreeUpgrade = !Array.isArray(rawState.btRoots) || rawState.btFormat !== 8;
-  // Clean out legacy v1.0 hardcoded applicant seed entries on upgrade
-  const cleanLegacyCalendar = (arr) => {
-    if (!Array.isArray(arr)) return [];
-    if (!rawState.btFormat) {
-      return arr.filter((e) => e.id !== 'c1' && e.id !== 'c2');
-    }
-    return arr;
-  };
-  const cleanLegacyMemories = (arr) => {
-    if (!Array.isArray(arr)) return [];
-    if (!rawState.btFormat) {
-      return arr.filter((m) => m.id !== 'm1');
-    }
-    return arr;
-  };
+  const cleanLegacyCalendar = (arr) => (!Array.isArray(arr) ? [] : (!rawState.btFormat ? arr.filter((e) => e.id !== 'c1' && e.id !== 'c2') : arr));
+  const cleanLegacyMemories = (arr) => (!Array.isArray(arr) ? [] : (!rawState.btFormat ? arr.filter((m) => m.id !== 'm1') : arr));
 
   const state = {
     btFormat: 8,
-    theme: rawState.theme || 'light',
+    theme: rawState.theme || 'dark', // T3 Code dark default on fresh install
     lang: rawState.lang || 'zh',
+    l4Gate: rawState.l4Gate !== false,
     soul: rawState.soul && !rawState.soul.includes('留学申请助手') ? rawState.soul : DEFAULT_SOUL,
     llm: { preset: 'deepseek', baseUrl: PRESETS.deepseek.baseUrl, model: PRESETS.deepseek.model, apiKey: '', ...(rawState.llm || {}) },
     hosts: Array.isArray(rawState.hosts) ? rawState.hosts : [],
     activeSessionId: rawState.activeSessionId || 'main',
     sessions: Array.isArray(rawState.sessions) && rawState.sessions.length
       ? rawState.sessions
-      : [{ id: 'main', title: '主对话', updated: Date.now(), messages: [] }],
+      : [{ id: 'main', title: '主线程', updated: Date.now(), messages: [] }],
     memories: cleanLegacyMemories(rawState.memories),
     calendar: cleanLegacyCalendar(rawState.calendar),
     btRoots: needsTreeUpgrade ? cloneSeedTree() : rawState.btRoots,
@@ -131,8 +126,8 @@
   /* ---------------- Bilingual i18n ---------------- */
   const tt = (zh, en) => (state.lang === 'en' ? en : zh);
   const I18N_MAP = {
-    sessions: ['对话列表', 'Conversations'],
-    new_chat: ['+ 新对话', '+ New'],
+    new_chat: ['新建线程', 'New thread'],
+    jump_view: ['前往确认 ↓', 'Review ↓'],
     seg_tree: ['行为树', 'Behavior Tree'],
     seg_mem: ['记忆', 'Memory'],
     btn_sim: ['模拟', 'Simulate'],
@@ -143,28 +138,29 @@
     leg_leaf: ['动作', 'Effect'],
     leg_gate: ['条件', 'Guard'],
     fit: ['适配', 'Fit'],
-    memory_title: ['长期记忆（MEMORY）', 'Long-term Memory'],
+    memory_title: ['长期记忆 · MEMORY', 'LONG-TERM MEMORY'],
     remember: ['记住', 'Save'],
     cal_title: ['日程与提醒', 'Calendar'],
     tz_btn: ['时区换算', 'Timezone'],
     new_event: ['+ 新建', '+ Event'],
-    tz_title: ['跨时区换算', 'Timezone Converter'],
-    remote_title: ['连接电脑端 The Harness', 'Connect Desktop Host'],
+    tz_title: ['跨时区换算', 'TIMEZONE CONVERTER'],
+    remote_title: ['电脑端 HOST · THE HARNESS', 'DESKTOP HOST · THE HARNESS'],
     full_kernel: ['完整内核', 'Full Core'],
-    remote_hint: ['扫码或输入桥接地址，接入电脑 / 服务器上的完整版 Ghost Bot（文件系统、Git 行为树、MCP、渠道与后台审批通知）。', 'Scan QR or enter bridge URL to connect to your full computer/server Ghost Bot (files, Git BT, MCP, channels & approval alerts).'],
+    remote_hint: ['扫码或输入桥接地址，接入电脑 / 服务器上的完整版 Ghost Bot（文件系统、Git 行为树、MCP、渠道与审批推送）。', 'Scan QR or paste bridge URL to connect to your desktop/server Ghost Bot (files, Git BT, MCP, channels & approvals).'],
     scan_qr: ['扫码配对电脑端', 'Scan Pairing QR'],
     manual_host: ['手动输入地址 / Token', 'Manual URL / Token'],
     test_conn: ['测试连通', 'Test'],
     save_connect: ['保存并连接', 'Save & Open'],
-    llm_title: ['手机本地模型 API', 'Standalone Model API'],
+    llm_title: ['手机本地模型 API', 'STANDALONE MODEL API'],
     standalone: ['离线电脑可用', 'No PC Needed'],
-    llm_hint: ['API Key 仅存于本机，经 Android 原生网络通道直连模型服务商。', 'API keys stay on-device and connect directly via Android native HTTP.'],
-    provider: ['服务商预设', 'Provider Preset'],
+    llm_hint: ['API Key 仅存于本机，经 Android 原生通道直连模型服务商。', 'API keys stay on-device and connect directly via Android native HTTP.'],
+    provider: ['服务商预设', 'Provider'],
     model_name: ['模型名称', 'Model'],
     test_llm: ['测试模型', 'Test Model'],
     save_cfg: ['保存配置', 'Save'],
-    soul_title: ['身份（SOUL.md）与偏好', 'Identity (SOUL.md) & Preferences'],
+    soul_title: ['身份与偏好 · SOUL.MD', 'IDENTITY & PREFERENCES'],
     lang_pref: ['界面语言', 'Language'],
+    theme_pref: ['外观主题', 'Appearance'],
     edit_soul: ['编辑本地 SOUL.md', 'Edit local SOUL.md'],
     reset_soul: ['恢复默认', 'Reset default'],
     save_soul: ['保存', 'Save'],
@@ -172,6 +168,7 @@
     tab_tree: ['行为树', 'Tree'],
     tab_cal: ['日程', 'Calendar'],
     tab_connect: ['设置', 'Settings'],
+    pick_model: ['快速切换模型', 'Switch Model'],
     add_node_title: ['添加行为树节点', 'Add Behavior Tree Node'],
     an_parent: ['挂载父节点', 'Parent Node'],
     an_kind: ['节点类型', 'Node Kind'],
@@ -189,18 +186,23 @@
       const pair = I18N_MAP[el.dataset.i18n];
       if (pair) el.textContent = state.lang === 'en' ? pair[1] : pair[0];
     });
-    $('chatInput').placeholder = tt('发消息给 Ghost Bot…', 'Message Ghost Bot…');
+    $('chatInput').placeholder = tt('问点什么，或输入 / 快捷指令…', 'Ask anything, or type / commands…');
     $('btSearch').placeholder = tt('搜索节点名称或功能…', 'Search nodes…');
+    $('threadSearch').placeholder = tt('筛选线程…', 'Filter threads…');
     $('memInput').placeholder = tt('输入希望 Ghost Bot 记住的偏好或事实…', 'Add a preference or fact to remember…');
     $('btnAddNode').textContent = tt('+ 节点', '+ Node');
     updateHeader();
+    updateComposerPills();
   }
 
-  /* ---------------- Theme & Header ---------------- */
+  /* ---------------- Theme, Header & Composer Pills ---------------- */
   function applyTheme(t) {
     state.theme = t === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', state.theme);
-    if (hasNative) window.GhostBridge.setSystemTheme(state.theme);
+    if (hasNative && typeof window.GhostBridge.setSystemTheme === 'function') {
+      window.GhostBridge.setSystemTheme(state.theme);
+    }
+    $('btnSettingsTheme').textContent = state.theme === 'dark' ? tt('深色 (Obsidian)', 'Dark (Obsidian)') : tt('浅色 (Paper)', 'Light (Paper)');
     saveState();
   }
 
@@ -210,24 +212,68 @@
     return s;
   }
 
-  function updateHeader() {
-    const s = currentSession();
-    $('topTitle').textContent = s.title || 'Ghost Bot';
-    const configured = Boolean(state.llm.apiKey && state.llm.baseUrl && state.llm.model);
-    $('topSubtitle').textContent = configured
-      ? `${tt('本地模式', 'Local')} · ${state.llm.model}`
-      : tt('本地待配置 · 或连电脑端', 'Configure API or pair desktop');
-    $('btnQuickRemote').textContent = tt('连电脑', 'Desktop');
+  function countPendingApprovals(sess) {
+    let n = 0;
+    for (const m of (sess.messages || [])) {
+      for (const a of (m.actions || [])) {
+        if (a.status === 'pending') n += 1;
+      }
+    }
+    return n;
   }
 
-  /* ---------------- Confirm Dialog & Bottom Sheets ---------------- */
-  let activeSheet = null;
+  function totalPendingApprovals() {
+    return state.sessions.reduce((sum, s) => sum + countPendingApprovals(s), 0);
+  }
+
+  function updateHeader() {
+    const s = currentSession();
+    $('topTitle').textContent = s.title || tt('主线程', 'Main thread');
+    const configured = Boolean(state.llm.apiKey && state.llm.baseUrl && state.llm.model);
+    const dot = $('topStatusDot');
+    dot.className = 'st-dot ' + (configured ? 'ok' : 'warn');
+    $('topSubText').textContent = configured
+      ? `${state.llm.model}`
+      : tt('待配置模型 · 或连电脑端', 'Set API key or pair desktop');
+
+    const hasHost = state.hosts.length > 0;
+    $('connDot').className = 'conn-dot' + (hasHost ? ' live' : '');
+    $('connChipText').textContent = hasHost ? (state.hosts[0].name || tt('电脑端', 'Desktop')).slice(0, 8) : tt('连电脑', 'Desktop');
+
+    // Drawer host footer
+    $('drawerHostDot').className = 'conn-dot' + (hasHost ? ' live' : '');
+    $('drawerHostName').textContent = hasHost ? (state.hosts[0].name || 'Desktop Host') : tt('未配对电脑端', 'No Desktop Host');
+    $('drawerHostSub').textContent = hasHost ? state.hosts[0].baseUrl : tt('点此扫码或管理 Host', 'Tap to scan QR or pair');
+
+    // Priority Inbox badge
+    const totalWait = totalPendingApprovals();
+    $('topInboxDot').hidden = totalWait === 0;
+    $('drawerInboxCnt').hidden = totalWait === 0;
+    $('drawerInboxCnt').textContent = String(totalWait);
+  }
+
+  function updateComposerPills() {
+    const configured = Boolean(state.llm.apiKey && state.llm.model);
+    $('cmpModelLabel').textContent = configured ? state.llm.model : tt('配置模型', 'Model');
+    $('cmpModeDot').className = 'mode-dot' + (state.l4Gate ? '' : ' off');
+    $('cmpModeLabel').textContent = state.l4Gate ? tt('L4 审批', 'L4 Ask') : tt('自动', 'Auto');
+  }
+
+  function relTime(ts) {
+    if (!ts) return '';
+    const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diff < 60) return tt('刚刚', 'now');
+    if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+    return `${Math.floor(diff / 86400)}d`;
+  }
+
+  /* ---------------- Confirm Dialog & Bottom Sheets (Ghost-Click Safe) ---------------- */
   let confirmResolve = null;
   let overlayOpenedAt = 0;
 
   function openSheet(el) {
     closeAllOverlays();
-    activeSheet = el;
     overlayOpenedAt = Date.now();
     $('sheetScrim').hidden = false;
     el.hidden = false;
@@ -235,9 +281,8 @@
 
   function closeAllOverlays() {
     $('sheetScrim').hidden = true;
-    ['nodeSheet', 'addNodeSheet', 'eventSheet', 'confirmBox'].forEach((id) => { $(id).hidden = true; });
+    ['modelSheet', 'nodeSheet', 'addNodeSheet', 'eventSheet', 'confirmBox'].forEach((id) => { $(id).hidden = true; });
     $('stLayoutPop').hidden = true;
-    activeSheet = null;
     if (confirmResolve) { const r = confirmResolve; confirmResolve = null; r(false); }
   }
 
@@ -264,18 +309,23 @@
     if (Date.now() - overlayOpenedAt < 350) return;
     closeAllOverlays();
   };
-  $('nsClose').onclick = () => closeAllOverlays();
-  $('anClose').onclick = () => closeAllOverlays();
-  $('evClose').onclick = () => closeAllOverlays();
+  ['msClose', 'nsClose', 'anClose', 'evClose'].forEach((id) => { $(id).onclick = () => closeAllOverlays(); });
 
-  /* ---------------- Minimal Safe Markdown Renderer ---------------- */
+  /* ---------------- Safe Markdown Renderer with T3 Code Blocks ---------------- */
   function escapeHtml(s) { return ST.esc(s); }
+  let codeBlockRegistry = [];
 
   function renderMarkdown(md) {
     let text = String(md || '');
     const blocks = [];
     text = text.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-      blocks.push(`<pre><code>${escapeHtml(code.trimEnd())}</code></pre>`);
+      const idx = codeBlockRegistry.length;
+      const cleanCode = code.trimEnd();
+      codeBlockRegistry.push(cleanCode);
+      const label = lang || 'code';
+      blocks.push(
+        `<div class="code-box"><div class="code-hd"><span>${escapeHtml(label)}</span><button type="button" class="code-copy" data-copy-idx="${idx}">${tt('复制', 'Copy')}</button></div><pre><code>${escapeHtml(cleanCode)}</code></pre></div>`
+      );
       return `@@BLOCK${blocks.length - 1}@@`;
     });
     text = escapeHtml(text)
@@ -300,7 +350,10 @@
     return html.replace(/@@BLOCK(\d+)@@/g, (_, i) => blocks[Number(i)]);
   }
 
-  /* ---------------- Sessions Drawer ---------------- */
+  /* ---------------- T3 Code Thread Sidebar & Priority Inbox ---------------- */
+  let inboxOnly = false;
+  let threadQuery = '';
+
   function openDrawer() {
     $('drawerScrim').classList.add('open');
     $('sessionsDrawer').classList.add('open');
@@ -310,16 +363,54 @@
     $('drawerScrim').classList.remove('open');
     $('sessionsDrawer').classList.remove('open');
   }
+
+  function createNewThread() {
+    const id = 's_' + Date.now();
+    state.sessions.unshift({ id, title: tt('新线程', 'New thread'), updated: Date.now(), messages: [] });
+    state.activeSessionId = id;
+    saveState(); closeDrawer(); switchTab('chat'); renderChat(); updateHeader();
+  }
+
   function renderSessionsList() {
     const box = $('sessionsList');
     box.innerHTML = '';
-    state.sessions.forEach((s) => {
+    const q = threadQuery.trim().toLowerCase();
+    $('drawerSecLabel').textContent = inboxOnly
+      ? tt('PRIORITY INBOX · 待处理', 'PRIORITY INBOX')
+      : tt('THREADS · 对话线程', 'THREADS');
+
+    let list = [...state.sessions];
+    if (inboxOnly) {
+      list = list.filter((s) => countPendingApprovals(s) > 0);
+    }
+    if (q) {
+      list = list.filter((s) => {
+        const last = s.messages[s.messages.length - 1]?.content || '';
+        return `${s.title} ${last}`.toLowerCase().includes(q);
+      });
+    }
+
+    if (!list.length) {
+      box.innerHTML = `<div style="padding:18px 10px;text-align:center;font-size:12px;color:var(--muted)">${inboxOnly ? tt('收件箱已清空，没有待审批线程', 'Inbox zero — no pending approvals') : tt('没有匹配的线程', 'No matching threads')}</div>`;
+      return;
+    }
+
+    list.forEach((s) => {
+      const waitCount = countPendingApprovals(s);
+      const lastMsg = s.messages[s.messages.length - 1];
+      const preview = waitCount > 0
+        ? tt(`${waitCount} 项操作等待 L4 审批`, `${waitCount} pending L4 approval`)
+        : (lastMsg ? lastMsg.content.replace(/\s+/g, ' ').slice(0, 36) : tt('空白线程', 'Empty thread'));
       const div = document.createElement('div');
       div.className = 'sess-item' + (s.id === state.activeSessionId ? ' active' : '');
       div.innerHTML = `
-        <div style="min-width:0;flex:1">
-          <div class="st">${escapeHtml(s.title)}</div>
-          <div class="sd">${s.messages.length} ${tt('条消息', 'messages')}</div>
+        <span class="sess-dot ${waitCount > 0 ? 'wait' : (s.id === state.activeSessionId ? 'active' : '')}"></span>
+        <div class="sess-main">
+          <div class="sess-l1">
+            <span class="st">${escapeHtml(s.title)}</span>
+            <span class="tm">${relTime(s.updated)}</span>
+          </div>
+          <div class="sess-sub">${escapeHtml(preview)}</div>
         </div>
         ${state.sessions.length > 1 ? '<button class="sess-del" aria-label="删除">✕</button>' : ''}`;
       div.onclick = (e) => {
@@ -330,13 +421,52 @@
           return;
         }
         state.activeSessionId = s.id;
-        saveState(); closeDrawer(); renderChat(); updateHeader();
+        saveState(); closeDrawer(); switchTab('chat'); renderChat(); updateHeader();
       };
       box.appendChild(div);
     });
   }
 
-  /* ---------------- Chat & L4 Approval Cards ---------------- */
+  /* ---------------- Quick Model Switcher Sheet (T3 Composer) ---------------- */
+  function openModelQuickSheet() {
+    const body = $('msBody');
+    body.innerHTML = '';
+    const curPreset = state.llm.preset;
+    const curModel = state.llm.model;
+    const options = [
+      { preset: 'deepseek', model: 'deepseek-chat', desc: 'DeepSeek V3 · 快速通用' },
+      { preset: 'deepseek', model: 'deepseek-reasoner', desc: 'DeepSeek R1 · 深度推理' },
+      { preset: 'openai', model: 'gpt-4o-mini', desc: 'OpenAI · 轻量高速' },
+      { preset: 'openai', model: 'gpt-4.1', desc: 'OpenAI · 旗舰编程与分析' },
+      { preset: 'anthropic', model: 'claude-3-5-sonnet-latest', desc: 'Anthropic Claude · 精细写作与代码' },
+      { preset: 'gemini', model: 'gemini-2.5-flash', desc: 'Google Gemini · 超长上下文' },
+    ];
+    options.forEach((o) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = curPreset === o.preset && curModel === o.model;
+      btn.className = 'model-opt' + (active ? ' on' : '');
+      btn.innerHTML = `<div><b>${escapeHtml(o.model)}</b><small>${escapeHtml(o.desc)}</small></div>${active ? '<span class="mono-pill accent">当前</span>' : ''}`;
+      btn.onclick = () => {
+        state.llm.preset = o.preset;
+        state.llm.baseUrl = PRESETS[o.preset].baseUrl;
+        state.llm.model = o.model;
+        saveState(); hydrateSettings(); updateHeader(); updateComposerPills();
+        closeAllOverlays();
+        toast(`${tt('已切换模型', 'Switched to')}: ${o.model}`);
+      };
+      body.appendChild(btn);
+    });
+    const cfgBtn = document.createElement('button');
+    cfgBtn.type = 'button';
+    cfgBtn.className = 't3-btn full lg';
+    cfgBtn.textContent = tt('配置 API Key 或自定义接口…', 'Configure API Key / Custom endpoint…');
+    cfgBtn.onclick = () => { closeAllOverlays(); switchTab('connect'); };
+    body.appendChild(cfgBtn);
+    openSheet($('modelSheet'));
+  }
+
+  /* ---------------- Chat Feed, Editorial Stream & L4 Approval Cards ---------------- */
   let pendingAttachment = null;
   let sending = false;
 
@@ -349,22 +479,36 @@
     return { cleaned, actions };
   }
 
+  function updateApprovalJumpBar() {
+    const sess = currentSession();
+    const waitCount = countPendingApprovals(sess);
+    const bar = $('aprJumpBar');
+    bar.hidden = waitCount === 0;
+    if (waitCount > 0) {
+      $('aprJumpText').textContent = tt(`有 ${waitCount} 项操作等待 L4 审批`, `${waitCount} action(s) awaiting L4 approval`);
+    }
+  }
+
   function renderChat() {
     const feed = $('chatFeed');
     const sess = currentSession();
+    codeBlockRegistry = [];
     feed.innerHTML = '';
+    updateApprovalJumpBar();
+    updateHeader();
+
     if (!sess.messages.length) {
       const hero = document.createElement('div');
       hero.className = 'empty-hero';
       hero.innerHTML = `
-        ${GHOST_SVG(54)}
-        <h2>${tt('你好，我是 Ghost Bot', 'Hi, I am Ghost Bot')}</h2>
-        <p>${tt('手机本地可直连模型并按行为树规则运行；也可点右上角「连电脑」接入桌面完整版 The Harness。', 'Chat standalone guided by your Format 8 Behavior Tree, or tap Desktop to connect your full The Harness host.')}</p>
+        ${GHOST_SVG(46)}
+        <h2>${tt('Ghost Bot', 'Ghost Bot')}</h2>
+        <p>${tt('极简工作区 · 本地按 Format 8 行为树驱动，也可随时接入电脑端 The Harness。', 'Minimalist workspace driven by Format 8 Behavior Tree, or connected to desktop The Harness.')}</p>
         <div class="starter-grid">
-          <button class="starter-chip" data-q="${tt('帮我把下面这段文字提炼成 3 条核心结论', 'Summarize the key points from my next message in 3 bullets')}">${tt('提炼长文要点', 'Summarize text')}</button>
-          <button class="starter-chip" data-q="${tt('帮我记一条长期记忆：我偏好简洁直接、先给结论再展开的回答风格', 'Remember that I prefer concise, conclusion-first replies')}">${tt('记录一条偏好记忆', 'Save a memory')}</button>
-          <button class="starter-chip" data-q="${tt('帮我安排明天下午 3 点 30 分的项目同步会，并设置提醒', 'Schedule a project sync tomorrow at 3:30 PM with a reminder')}">${tt('安排日程并提醒', 'Schedule an event')}</button>
-          <button class="starter-chip" data-q="${tt('帮我起草一封礼貌简洁的会议跟进邮件（走审批确认）', 'Draft a concise follow-up email (with approval)')}">${tt('起草邮件（走审批）', 'Draft email (L4)')}</button>
+          <button class="starter-chip" data-q="${tt('帮我把下面这段文字提炼成 3 条核心结论', 'Summarize my next text in 3 crisp bullets')}"><b>${tt('提炼要点', 'Summarize')}</b><small>${tt('快速梳理长文结论', '3-bullet digest')}</small></button>
+          <button class="starter-chip" data-q="${tt('帮我记一条长期记忆：我偏好先给结论再展开细节的简洁风格', 'Remember I prefer conclusion-first concise replies')}"><b>${tt('写长期记忆', 'Save memory')}</b><small>${tt('走 L4 审批确认', 'L4 gated')}</small></button>
+          <button class="starter-chip" data-q="${tt('帮我安排明天下午 3 点 30 分的项目同步会，并设置提醒', 'Schedule a project sync tomorrow at 3:30 PM')}"><b>${tt('安排日程', 'Schedule')}</b><small>${tt('写入提醒与日历', 'Calendar + alert')}</small></button>
+          <button class="starter-chip" data-q="${tt('帮我起草一封简洁礼貌的会议跟进邮件', 'Draft a concise follow-up email')}"><b>${tt('起草邮件', 'Draft email')}</b><small>${tt('确认后调起系统邮箱', 'Confirm before send')}</small></button>
         </div>`;
       hero.querySelectorAll('.starter-chip').forEach((btn) => {
         btn.onclick = () => { $('chatInput').value = btn.dataset.q; sendMessage(); };
@@ -373,24 +517,70 @@
       return;
     }
 
-    sess.messages.forEach((m) => {
+    sess.messages.forEach((m, idx) => {
       const wrap = document.createElement('div');
       wrap.className = `msg ${m.role}`;
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      bubble.innerHTML = m.role === 'user'
-        ? escapeHtml(m.content).replace(/\n/g, '<br>')
-        : renderMarkdown(m.content || '…');
-      wrap.appendChild(bubble);
+      if (m.role === 'user') {
+        wrap.innerHTML = `<div class="user-bubble">${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>`;
+      } else {
+        const modelTag = m.model || state.llm.model || 'Ghost Bot';
+        const head = document.createElement('div');
+        head.className = 'asst-head';
+        head.innerHTML = `${GHOST_SVG(16)}<b>Ghost Bot</b><span class="mono-pill">${escapeHtml(modelTag)}</span><span class="asst-time">${new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`;
+        wrap.appendChild(head);
 
-      if (Array.isArray(m.actions) && m.actions.length) {
-        m.actions.forEach((act) => wrap.appendChild(buildApprovalCard(act)));
+        // T3 Code inline Format 8 BT trace row (clickable to jump to highlighted canvas!)
+        if (m.trace) {
+          const tr = document.createElement('button');
+          tr.type = 'button';
+          tr.className = 'bt-trace-row';
+          tr.innerHTML = `<span class="tr-dot"></span><span class="tr-txt">Format 8 · ${escapeHtml(m.trace.hitLabel)} · +${m.trace.ctxCount} ctx · ${m.trace.ms}ms</span><span class="tr-go">↗</span>`;
+          tr.onclick = () => {
+            btSimResult = ST.simulateTree(activeTreeRoots(), { event: 'owner.message', place: 'main', addressed: true });
+            switchTab('tree');
+            $('btSimBar').hidden = false;
+            $('btnSimToggle').setAttribute('aria-pressed', 'true');
+            populateSimPresets();
+            renderSimResult();
+            requestAnimationFrame(() => renderTreeView({ fit: true }));
+          };
+          wrap.appendChild(tr);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'asst-body';
+        if (m.pending) {
+          body.innerHTML = `<div class="thinking-line"><span class="t3-spinner"></span><span>${tt('正在思考…', 'Thinking…')}</span></div>`;
+        } else {
+          body.innerHTML = renderMarkdown(m.content || '');
+          body.querySelectorAll('.code-copy').forEach((btn) => {
+            btn.onclick = () => copyToClipboard(codeBlockRegistry[Number(btn.dataset.copyIdx)] || '');
+          });
+        }
+        wrap.appendChild(body);
+
+        if (Array.isArray(m.actions) && m.actions.length) {
+          m.actions.forEach((act) => wrap.appendChild(buildApprovalCard(act)));
+        }
+
+        if (!m.pending) {
+          const foot = document.createElement('div');
+          foot.className = 'asst-foot';
+          const btnCopy = document.createElement('button');
+          btnCopy.className = 'asst-act';
+          btnCopy.textContent = tt('复制', 'Copy');
+          btnCopy.onclick = () => copyToClipboard(m.content || '');
+          foot.appendChild(btnCopy);
+          if (idx === sess.messages.length - 1 && !sending) {
+            const btnRetry = document.createElement('button');
+            btnRetry.className = 'asst-act';
+            btnRetry.textContent = tt('重试', 'Retry');
+            btnRetry.onclick = () => retryLastTurn();
+            foot.appendChild(btnRetry);
+          }
+          wrap.appendChild(foot);
+        }
       }
-
-      const meta = document.createElement('div');
-      meta.className = 'msg-meta';
-      meta.textContent = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      wrap.appendChild(meta);
       feed.appendChild(wrap);
     });
     feed.scrollTop = feed.scrollHeight;
@@ -399,6 +589,7 @@
   function buildApprovalCard(act) {
     const card = document.createElement('div');
     card.className = 'approval-card';
+    card.dataset.aprStatus = act.status;
     const titles = {
       memory: tt('写入长期记忆', 'Save Long-term Memory'),
       calendar: tt('写入日程提醒', 'Add Calendar Event'),
@@ -412,7 +603,7 @@
         : act.payload;
 
     card.innerHTML = `
-      <div class="apr-hd"><span>L4 ${tt('审批请求', 'Approval')} · ${titles[act.kind] || act.kind}</span><span class="tag teal">L4</span></div>
+      <div class="apr-hd"><span>${titles[act.kind] || act.kind}</span><span class="mono-pill warn">L4</span></div>
       <div class="apr-desc">${escapeHtml(desc)}</div>`;
 
     if (act.status === 'approved') {
@@ -423,17 +614,17 @@
     } else if (act.status === 'rejected') {
       const s = document.createElement('div');
       s.className = 'apr-denied';
-      s.textContent = tt('✕ 已拒绝，未执行', '✕ Denied');
+      s.textContent = tt('✕ 已拒绝', '✕ Denied');
       card.appendChild(s);
     } else {
       const row = document.createElement('div');
       row.className = 'apr-btns';
       const btnOk = document.createElement('button');
-      btnOk.className = 'btn-sm pri';
+      btnOk.className = 't3-btn pri';
       btnOk.textContent = tt('批准执行', 'Approve');
       btnOk.onclick = () => { executeAction(act); act.status = 'approved'; saveState(); renderChat(); };
       const btnNo = document.createElement('button');
-      btnNo.className = 'btn-sm';
+      btnNo.className = 't3-btn';
       btnNo.textContent = tt('拒绝', 'Deny');
       btnNo.onclick = () => { act.status = 'rejected'; saveState(); renderChat(); };
       row.append(btnOk, btnNo);
@@ -452,45 +643,42 @@
       const ev = { id: 'c_' + Date.now(), title: parts[0] || tt('新日程', 'New event'), when: parts[1] || '', kind: parts[2] || 'task' };
       state.calendar.push(ev);
       renderCalendar();
-      if (hasNative) window.GhostBridge.notify(tt('Ghost Bot 日程已写入', 'Event Scheduled'), `${ev.title} (${ev.when})`, 'ghostbot_reminders');
+      if (hasNative && typeof window.GhostBridge.notify === 'function') {
+        window.GhostBridge.notify(tt('Ghost Bot 日程已写入', 'Event Scheduled'), `${ev.title} (${ev.when})`, 'ghostbot_reminders');
+      }
       toast(tt('已写入日程', 'Added to calendar'));
     } else if (act.kind === 'email') {
-      if (hasNative) window.GhostBridge.composeEmail(parts[0] || '', parts[1] || '', parts.slice(2).join('\n'));
-      else toast(tt('已准备邮件草稿', 'Email draft ready'));
+      if (hasNative && typeof window.GhostBridge.composeEmail === 'function') {
+        window.GhostBridge.composeEmail(parts[0] || '', parts[1] || '', parts.slice(2).join('\n'));
+      } else {
+        toast(tt('已准备邮件草稿', 'Email draft ready'));
+      }
     }
   }
 
-  /* Collect active context injections directly from the live Format 8 Behavior Tree */
   function collectActiveTreeInjections(roots) {
     const rules = [];
-    let approvalActive = true;
     ST.walkTree(roots, (n) => {
-      if (n.name === 'approval_waiting' && n.enabled === false) approvalActive = false;
       if (n.enabled === false) return;
       const inj = n.do && n.do.inject;
       if (inj && typeof inj === 'object' && typeof inj.text === 'string' && inj.text.trim()) {
         rules.push(`- [${n.name}] ${inj.text.trim()}`);
       }
     });
-    return { rules, approvalActive };
+    return rules;
   }
 
   function buildSystemPrompt() {
-    const { rules, approvalActive } = collectActiveTreeInjections(activeTreeRoots());
-    const memBlock = state.memories.length
-      ? state.memories.slice(0, 15).map((m) => `- ${m.text}`).join('\n')
-      : tt('(暂无记忆)', '(none)');
-    const calBlock = state.calendar.length
-      ? state.calendar.slice(0, 10).map((c) => `- ${c.when} | ${c.title}`).join('\n')
-      : tt('(暂无日程)', '(none)');
-    const ruleBlock = rules.length ? rules.slice(0, 12).join('\n') : '(default)';
+    const rules = collectActiveTreeInjections(activeTreeRoots());
+    const memBlock = state.memories.length ? state.memories.slice(0, 15).map((m) => `- ${m.text}`).join('\n') : '(none)';
+    const calBlock = state.calendar.length ? state.calendar.slice(0, 10).map((c) => `- ${c.when} | ${c.title}`).join('\n') : '(none)';
     const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
 
     return `${state.soul}
 
 [Current Time] ${nowStr}
 [Active Format 8 Behavior Tree Injections]
-${ruleBlock}
+${rules.length ? rules.slice(0, 12).join('\n') : '(default)'}
 
 [Long-term Memory]
 ${memBlock}
@@ -498,7 +686,7 @@ ${memBlock}
 [Upcoming Calendar]
 ${calBlock}
 
-${approvalActive ? `[L4 Approval Action Protocol]
+${state.l4Gate ? `[L4 Approval Action Protocol]
 When the user asks to save a memory, schedule an event, or draft an email, append the matching tag at the end of your reply so the app renders an L4 approval card:
 - [[ACTION:memory|fact to remember]]
 - [[ACTION:calendar|Event title|YYYY-MM-DD HH:mm|meeting]]
@@ -509,7 +697,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const { preset, baseUrl, model, apiKey } = state.llm;
     const cleanBase = (baseUrl || '').replace(/\/+$/, '');
     if (!apiKey || !cleanBase || !model) {
-      throw new Error(tt('请先在底部「设置」中填写模型 API Key，或扫码连接电脑端。', 'Configure an API key in Settings, or pair your desktop Host.'));
+      throw new Error(tt('请先在底部「设置」填入 API Key，或点右上角「连电脑」接入桌面版。', 'Configure an API key in Settings, or tap Desktop to connect.'));
     }
 
     if (preset === 'anthropic') {
@@ -550,38 +738,30 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     return data.choices?.[0]?.message?.content?.trim() || '';
   }
 
-  async function sendMessage() {
-    if (sending) return;
-    const inp = $('chatInput');
-    let text = inp.value.trim();
-    if (!text && !pendingAttachment) return;
-    if (pendingAttachment) {
-      text = `${text ? text + '\n\n' : ''}[${tt('附件', 'Attachment')}: ${pendingAttachment.name}]\n\`\`\`\n${pendingAttachment.content.slice(0, 12000)}\n\`\`\``;
-      pendingAttachment = null;
-      $('attachStrip').hidden = true;
-    }
+  function handleSlashCommand(raw) {
+    const cmd = raw.trim().toLowerCase();
+    if (cmd === '/new') { createNewThread(); return true; }
+    if (cmd === '/tree') { switchTab('tree'); return true; }
+    if (cmd === '/cal' || cmd === '/calendar') { switchTab('calendar'); return true; }
+    if (cmd === '/settings') { switchTab('connect'); return true; }
+    if (cmd === '/theme') { applyTheme(state.theme === 'dark' ? 'light' : 'dark'); return true; }
+    if (cmd === '/reset') { switchTab('tree'); $('btnResetTree').click(); return true; }
+    return false;
+  }
 
-    const sess = currentSession();
-    if (sess.messages.length === 0 && sess.title === '主对话') {
-      sess.title = text.replace(/\s+/g, ' ').slice(0, 16);
-      updateHeader();
-    }
-    sess.messages.push({ role: 'user', content: text, ts: Date.now() });
-    const placeholder = { role: 'assistant', content: tt('思考中…', 'Thinking…'), ts: Date.now(), actions: [] };
-    sess.messages.push(placeholder);
-    inp.value = '';
-    inp.style.height = 'auto';
+  async function runAssistantTurn(sess, placeholder) {
     sending = true;
     $('btnSend').disabled = true;
     renderChat();
-
     try {
       const history = sess.messages.slice(0, -1).slice(-14).map((m) => ({ role: m.role, content: m.content }));
       const reply = await callLlm([{ role: 'system', content: buildSystemPrompt() }, ...history]);
       const { cleaned, actions } = parseActions(reply);
+      placeholder.pending = false;
       placeholder.content = cleaned || tt('（请确认下方审批卡片）', '(Please confirm the approval card below)');
       placeholder.actions = actions;
     } catch (err) {
+      placeholder.pending = false;
       placeholder.content = `**${tt('请求未完成', 'Request failed')}**\n\n${err.message}`;
     } finally {
       sending = false;
@@ -592,11 +772,61 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     }
   }
 
+  async function retryLastTurn() {
+    if (sending) return;
+    const sess = currentSession();
+    if (sess.messages.length < 2) return;
+    const last = sess.messages[sess.messages.length - 1];
+    if (last.role !== 'assistant') return;
+    last.pending = true;
+    last.content = '';
+    last.actions = [];
+    last.ts = Date.now();
+    await runAssistantTurn(sess, last);
+  }
+
+  async function sendMessage() {
+    if (sending) return;
+    const inp = $('chatInput');
+    let text = inp.value.trim();
+    if (!text && !pendingAttachment) return;
+    if (!pendingAttachment && text.startsWith('/') && handleSlashCommand(text)) {
+      inp.value = '';
+      inp.style.height = 'auto';
+      return;
+    }
+    if (pendingAttachment) {
+      text = `${text ? text + '\n\n' : ''}[${tt('附件', 'Attachment')}: ${pendingAttachment.name}]\n\`\`\`\n${pendingAttachment.content.slice(0, 12000)}\n\`\`\``;
+      pendingAttachment = null;
+      $('attachStrip').hidden = true;
+    }
+
+    const sess = currentSession();
+    if (sess.messages.length === 0 && (sess.title === '主线程' || sess.title === '新线程' || sess.title === 'New thread')) {
+      sess.title = text.replace(/\s+/g, ' ').slice(0, 18);
+      updateHeader();
+    }
+    // Evaluate real Format 8 tree trace for this owner turn
+    const sim = ST.simulateTree(activeTreeRoots(), { event: 'owner.message', place: 'main', addressed: true });
+    const trace = {
+      hitLabel: sim.primary ? ST.displayNodeLabel(sim.primary) : 'owner_message',
+      ctxCount: sim.contexts.length,
+      ms: sim.duration_ms,
+    };
+
+    sess.messages.push({ role: 'user', content: text, ts: Date.now() });
+    const placeholder = { role: 'assistant', content: '', pending: true, model: state.llm.model || 'Ghost Bot', trace, ts: Date.now(), actions: [] };
+    sess.messages.push(placeholder);
+    inp.value = '';
+    inp.style.height = 'auto';
+    await runAssistantTurn(sess, placeholder);
+  }
+
   /* ================================================================
-     Desktop-Aligned Format 8 Behavior Tree Controller
+     Format 8 Atomic Behavior Tree Controller
      ================================================================ */
-  let brainSubView = 'tree'; // 'tree' | 'memory'
-  let remoteTreeRoots = null; // when synced from desktop Host
+  let brainSubView = 'tree';
+  let remoteTreeRoots = null;
   let remoteTreeHostLabel = '';
   let btCollapsed = ST.defaultCollapsedSet(state.btRoots);
   let btSelected = null;
@@ -606,20 +836,15 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
   let btSimResult = null;
   let outlineExpanded = new Set(['root', 'safety', 'context_assembly', 'dispatch', 'self_maintenance']);
 
-  function activeTreeRoots() {
-    return remoteTreeRoots || state.btRoots;
-  }
-
-  function isViewingRemoteTree() {
-    return Boolean(remoteTreeRoots);
-  }
+  function activeTreeRoots() { return remoteTreeRoots || state.btRoots; }
+  function isViewingRemoteTree() { return Boolean(remoteTreeRoots); }
 
   function updateRemoteTreeSyncButton() {
     const btn = $('btnTreeSync');
     if (state.hosts.length > 0) {
       btn.hidden = false;
       btn.classList.toggle('on', isViewingRemoteTree());
-      btn.textContent = isViewingRemoteTree() ? tt('切回本地', 'Local Tree') : tt('同步电脑', 'Sync PC');
+      btn.textContent = isViewingRemoteTree() ? tt('切回本地', 'Local') : tt('同步电脑', 'Sync PC');
     } else {
       btn.hidden = true;
     }
@@ -627,10 +852,10 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
 
   const SIM_PRESETS = [
     { key: 'owner', label: ['主人发消息 (owner.message)', 'Owner message (owner.message)'], event: 'owner.message', place: 'main', addressed: true },
-    { key: 'approval', label: ['等待审批 (approval.waiting)', 'Approval waiting (approval.waiting)'], event: 'approval.waiting' },
-    { key: 'desktop', label: ['桌面让出 (desktop_yield)', 'Yield desktop (desktop_yield)'], facts: { working_in: ['desktop'], owner_active: true, desktop_input_active: true } },
+    { key: 'approval', label: ['等待审批 (approval.waiting)', 'Approval waiting'], event: 'approval.waiting' },
+    { key: 'desktop', label: ['桌面让出 (desktop_yield)', 'Yield desktop'], facts: { working_in: ['desktop'], owner_active: true, desktop_input_active: true } },
     { key: 'calendar', label: ['主人日程到期 (calendar.due)', 'Owner calendar due'], event: 'calendar.due', eventData: { by: 'owner' } },
-    { key: 'idle', label: ['空闲自主思考 (world.idle)', 'Idle thinking (world.idle)'], event: 'world.idle', facts: { idle_settled: true, idle_backoff_ok: true } },
+    { key: 'idle', label: ['空闲自主思考 (world.idle)', 'Idle thinking'], event: 'world.idle', facts: { idle_settled: true, idle_backoff_ok: true } },
     { key: 'failed', label: ['动作失败复盘 (outcome=failed)', 'Action failed'], outcome: 'failed' },
     { key: 'asleep', label: ['额度耗尽休眠 (asleep=true)', 'Budget exhausted'], facts: { asleep: true, sleep_notified: false } },
   ];
@@ -645,8 +870,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       opt.textContent = tt(p.label[0], p.label[1]);
       sel.appendChild(opt);
     });
-    const dynProbes = ST.collectTreeProbes(activeTreeRoots()).slice(0, 8);
-    dynProbes.forEach((dp) => {
+    ST.collectTreeProbes(activeTreeRoots()).slice(0, 8).forEach((dp) => {
       if (SIM_PRESETS.some((b) => b.event === dp.event && !dp.place)) return;
       const opt = document.createElement('option');
       opt.value = `dyn:${dp.key}`;
@@ -662,24 +886,20 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     if (!probe) {
       const sel = $('simPreset');
       const opt = sel.options[sel.selectedIndex];
-      if (opt && opt.dataset.probe) {
-        probe = JSON.parse(opt.dataset.probe);
-      } else {
-        probe = SIM_PRESETS.find((p) => p.key === sel.value) || SIM_PRESETS[0];
-      }
+      probe = (opt && opt.dataset.probe)
+        ? JSON.parse(opt.dataset.probe)
+        : (SIM_PRESETS.find((p) => p.key === sel.value) || SIM_PRESETS[0]);
     }
     btSimResult = ST.simulateTree(activeTreeRoots(), probe);
     renderSimResult();
     renderTreeView({ keepViewport: true });
-    if (btSimResult.hitName && btViewport) {
-      btViewport.centerOnNode(btSimResult.hitName);
-    }
+    if (btSimResult.hitName && btViewport) btViewport.centerOnNode(btSimResult.hitName);
   }
 
   function renderSimResult() {
     const box = $('btSimRes');
     if (!btSimResult) {
-      box.innerHTML = `<span>${tt('选择一个事件或状态，点击「运行」实时点亮 Format 8 执行路径。', 'Pick a probe and tap Run to trace live Format 8 execution.')}</span>`;
+      box.innerHTML = `<span>${tt('选择一个事件探针，点「运行」实时点亮 Format 8 路径。', 'Pick a probe and tap Run to trace live Format 8 execution.')}</span>`;
       return;
     }
     const hitLabel = btSimResult.primary ? ST.displayNodeLabel(btSimResult.primary) : tt('无命中', 'No hit');
@@ -689,9 +909,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       ${btSimResult.primary ? `<button type="button" class="sim-hit-chip" id="simHitBtn">${escapeHtml(hitLabel)}</button>` : `<span>${hitLabel}</span>`}
       <span>${tt(`${btSimResult.contexts.length} 个上下文注入`, `${btSimResult.contexts.length} ctx`)}</span>`;
     const hitBtn = $('simHitBtn');
-    if (hitBtn && btSimResult.primary) {
-      hitBtn.onclick = () => openNodeInspector(btSimResult.primary.name);
-    }
+    if (hitBtn && btSimResult.primary) hitBtn.onclick = () => openNodeInspector(btSimResult.primary.name);
   }
 
   const LAYOUT_OPTIONS = [
@@ -714,21 +932,15 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     pop.querySelectorAll('[data-layout]').forEach((b) => {
       b.onclick = (e) => {
         e.stopPropagation();
-        state.btView = 'canvas';
-        state.btLayout = b.dataset.layout;
-        pop.hidden = true;
-        saveState();
-        renderTreeView({ fit: true });
+        state.btView = 'canvas'; state.btLayout = b.dataset.layout;
+        pop.hidden = true; saveState(); renderTreeView({ fit: true });
       };
     });
     const listBtn = pop.querySelector('[data-view="list"]');
     if (listBtn) {
       listBtn.onclick = (e) => {
         e.stopPropagation();
-        state.btView = 'list';
-        pop.hidden = true;
-        saveState();
-        renderTreeView();
+        state.btView = 'list'; pop.hidden = true; saveState(); renderTreeView();
       };
     }
   }
@@ -746,17 +958,12 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
         ? `<span class="st-chip live">● ${escapeHtml(remoteTreeHostLabel || tt('电脑实时', 'Desktop'))}</span>`
         : (sum.custom > 0 ? `<span class="st-chip">+${sum.custom} ${tt('自定义', 'custom')}</span>` : '')}`;
 
-    // Expand/collapse-all button label
     $('btnToggleExpandAll').textContent = btCollapsed.size > 0 ? tt('全展开', 'Expand') : tt('收拢', 'Fold');
 
     const isList = state.btView === 'list';
     $('btStage').hidden = isList;
     $('btOutline').hidden = !isList;
-
-    if (isList) {
-      renderTreeOutline(roots);
-      return;
-    }
+    if (isList) { renderTreeOutline(roots); return; }
 
     const forceVisible = new Set();
     if (btSelected) forceVisible.add(btSelected);
@@ -767,7 +974,6 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
 
     const prevLayout = btLayoutResult;
     const prevVpState = btViewport ? { ...btViewport.state } : null;
-
     const proj = ST.projectSkillTree(roots, { collapsed: btCollapsed, forceVisible, query: btQuery });
     const nextLayout = ST.computeTreeLayout(proj.nodes, { layout: state.btLayout });
     btLayoutResult = nextLayout;
@@ -804,10 +1010,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       },
       onBackgroundClick: () => {
         $('stLayoutPop').hidden = true;
-        if (btSelected) {
-          btSelected = null;
-          renderTreeView({ keepViewport: true });
-        }
+        if (btSelected) { btSelected = null; renderTreeView({ keepViewport: true }); }
       },
     });
   }
@@ -816,19 +1019,16 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const host = $('btOutline');
     const q = btQuery.trim().toLowerCase();
     const kindGlyph = { parallel: '⇉', selector: '?', sequence: '→', leaf: '•' };
-
     const matches = (node) => {
       if (!q) return true;
-      const lbl = ST.displayNodeLabel(node);
-      if (`${node.name} ${lbl} ${node.about || ''}`.toLowerCase().includes(q)) return true;
+      if (`${node.name} ${ST.displayNodeLabel(node)} ${node.about || ''}`.toLowerCase().includes(q)) return true;
       return (node.children || []).some(matches);
     };
-
     const renderList = (nodes, depth) => (nodes || []).filter(matches).map((n) => {
       const kids = n.children || [];
       const isFolder = kids.length > 0 || n.kind !== 'leaf';
       const isOpen = isFolder && (outlineExpanded.has(n.name) || Boolean(q));
-      const pad = 8 + depth * 15;
+      const pad = 6 + depth * 15;
       const simCls = btSimResult
         ? (btSimResult.hitName === n.name ? ' sim-hit' : (btSimResult.ctxSet.has(n.name) ? ' sim-ctx' : (btSimResult.pathSet.has(n.name) ? ' sim-path' : '')))
         : '';
@@ -844,7 +1044,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     }).join('');
 
     host.innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-      <button type="button" class="pill-btn" id="btnBackToCanvas">${tt('返回画布视图', 'Back to Canvas')}</button>
+      <button type="button" class="t3-btn" id="btnBackToCanvas">${tt('返回画布视图', 'Back to Canvas')}</button>
     </div>` + renderList(roots, 0);
 
     const backBtn = $('btnBackToCanvas');
@@ -859,15 +1059,10 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       };
     });
     host.querySelectorAll('[data-ol-sel]').forEach((row) => {
-      row.onclick = () => {
-        btSelected = row.dataset.olSel;
-        renderTreeOutline(roots);
-        openNodeInspector(btSelected);
-      };
+      row.onclick = () => { btSelected = row.dataset.olSel; renderTreeOutline(roots); openNodeInspector(btSelected); };
     });
   }
 
-  /* Node Inspector Bottom Sheet */
   function openNodeInspector(name) {
     const node = ST.findNodeByName(activeTreeRoots(), name);
     if (!node) return;
@@ -877,7 +1072,6 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
 
     $('nsLabel').textContent = ST.displayNodeLabel(node);
     $('nsName').textContent = node.name;
-
     const kindMap = {
       parallel: tt('并行组合 (Parallel ⇉)', 'Parallel (⇉)'),
       selector: tt('选择组合 (Selector ?)', 'Selector (?)'),
@@ -893,20 +1087,19 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const body = $('nsBody');
     body.innerHTML = `
       <div class="ns-badges">
-        <span class="tag teal">${escapeHtml(kindMap[cls.atom] || cls.atom)}</span>
-        <span class="tag ${isHard ? 'warn' : ''}">${isHard ? tt('L4 硬约束（不可删除）', 'Hard invariant') : tt('软规则（可配置）', 'Soft rule')}</span>
-        <span class="tag ${node.enabled === false ? 'bad' : 'ok'}">${node.enabled === false ? tt('已停用', 'Disabled') : tt('已启用', 'Enabled')}</span>
-        ${node.custom ? `<span class="tag teal">${tt('自定义', 'Custom')}</span>` : ''}
+        <span class="mono-pill accent">${escapeHtml(kindMap[cls.atom] || cls.atom)}</span>
+        <span class="mono-pill ${isHard ? 'warn' : ''}">${isHard ? tt('L4 硬约束', 'Hard') : tt('软规则', 'Soft')}</span>
+        <span class="mono-pill ${node.enabled === false ? 'bad' : 'ok'}">${node.enabled === false ? tt('已停用', 'Disabled') : tt('已启用', 'Enabled')}</span>
+        ${node.custom ? `<span class="mono-pill accent">${tt('自定义', 'Custom')}</span>` : ''}
       </div>
       ${node.about ? `<p class="ns-about">${escapeHtml(node.about)}</p>` : ''}
       <div class="ns-actions" id="nsActions"></div>
-      ${node.when ? `<div class="ns-code-block"><span>when (触发条件)</span><pre>${escapeHtml(JSON.stringify(node.when, null, 2))}</pre></div>` : ''}
-      ${node.do ? `<div class="ns-code-block"><span>do (执行动作)</span><pre>${escapeHtml(JSON.stringify(node.do, null, 2))}</pre></div>` : ''}`;
+      ${node.when ? `<div class="ns-code-block"><span>when</span><pre>${escapeHtml(JSON.stringify(node.when, null, 2))}</pre></div>` : ''}
+      ${node.do ? `<div class="ns-code-block"><span>do</span><pre>${escapeHtml(JSON.stringify(node.do, null, 2))}</pre></div>` : ''}`;
 
     const acts = $('nsActions');
-    // 1. Simulate this node directly from its AST
     const btnSimNode = document.createElement('button');
-    btnSimNode.className = 'btn-sm pri';
+    btnSimNode.className = 't3-btn pri';
     btnSimNode.textContent = tt('模拟触发', 'Simulate');
     btnSimNode.onclick = () => {
       const derived = ST.deriveProbeFromWhen(node.when);
@@ -925,12 +1118,11 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     };
     acts.appendChild(btnSimNode);
 
-    // 2. Fold / Unfold if composite
     if (cls.isComposite && node.name !== 'root' && (node.children || []).length > 0) {
       const btnFold = document.createElement('button');
-      btnFold.className = 'btn-sm';
+      btnFold.className = 't3-btn';
       const folded = btCollapsed.has(node.name);
-      btnFold.textContent = folded ? tt('展开子节点', 'Expand children') : tt('收拢子节点', 'Collapse children');
+      btnFold.textContent = folded ? tt('展开子节点', 'Expand') : tt('收拢子节点', 'Collapse');
       btnFold.onclick = () => {
         if (folded) btCollapsed.delete(node.name);
         else btCollapsed.add(node.name);
@@ -941,52 +1133,41 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     }
 
     if (!isRemote) {
-      // 3. Enable / Disable (for soft nodes)
       if (!isHard) {
         const btnToggle = document.createElement('button');
-        btnToggle.className = 'btn-sm';
-        btnToggle.textContent = node.enabled === false ? tt('启用节点', 'Enable') : tt('停用节点', 'Disable');
+        btnToggle.className = 't3-btn';
+        btnToggle.textContent = node.enabled === false ? tt('启用', 'Enable') : tt('停用', 'Disable');
         btnToggle.onclick = () => {
           node.enabled = node.enabled === false;
-          saveState();
-          openNodeInspector(node.name);
-          renderTreeView({ keepViewport: true });
+          saveState(); openNodeInspector(node.name); renderTreeView({ keepViewport: true });
         };
         acts.appendChild(btnToggle);
       }
-
-      // 4. Add child under composite
       if (cls.isComposite) {
         const btnAddChild = document.createElement('button');
-        btnAddChild.className = 'btn-sm';
-        btnAddChild.textContent = tt('+ 添加子节点', '+ Add child');
+        btnAddChild.className = 't3-btn';
+        btnAddChild.textContent = tt('+ 添加子节点', '+ Child');
         btnAddChild.onclick = () => openAddNodeSheet(node.name);
         acts.appendChild(btnAddChild);
       }
-
-      // 5. Delete custom node
       if (node.custom) {
         const btnDel = document.createElement('button');
-        btnDel.className = 'btn-sm danger';
-        btnDel.textContent = tt('删除节点', 'Delete');
+        btnDel.className = 't3-btn danger';
+        btnDel.textContent = tt('删除', 'Delete');
         btnDel.onclick = async () => {
           const ok = await showConfirm(
             tt('删除自定义节点？', 'Delete custom node?'),
-            tt(`将从行为树中移除「${ST.displayNodeLabel(node)}」及其子节点。`, `Remove "${ST.displayNodeLabel(node)}" and its children from the tree.`),
+            tt(`将移除「${ST.displayNodeLabel(node)}」及其子节点。`, `Remove "${ST.displayNodeLabel(node)}" and its children.`),
             tt('删除', 'Delete')
           );
           if (!ok) return;
           removeNodeByName(state.btRoots, node.name);
-          btSelected = null;
-          saveState();
-          populateSimPresets();
-          renderTreeView({ keepViewport: true });
+          btSelected = null; saveState(); populateSimPresets(); renderTreeView({ keepViewport: true });
           toast(tt('已删除节点', 'Node deleted'));
         };
         acts.appendChild(btnDel);
       }
     }
-
     openSheet($('nodeSheet'));
   }
 
@@ -998,18 +1179,15 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     return false;
   }
 
-  /* Add Custom Node Sheet */
   function openAddNodeSheet(defaultParent) {
     if (isViewingRemoteTree()) {
-      toast(tt('当前为电脑实时只读预览，请先切回本地树或连电脑端编辑', 'Switch to local tree to add local nodes'));
+      toast(tt('当前为电脑实时预览，请先切回本地树编辑', 'Switch to local tree to edit'));
       return;
     }
     const sel = $('anParent');
     sel.innerHTML = '';
     const composites = [];
-    ST.walkTree(state.btRoots, (n) => {
-      if (ST.classifyAtom(n).isComposite) composites.push(n);
-    });
+    ST.walkTree(state.btRoots, (n) => { if (ST.classifyAtom(n).isComposite) composites.push(n); });
     composites.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.name;
@@ -1019,20 +1197,12 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     sel.value = defaultParent && composites.some((c) => c.name === defaultParent)
       ? defaultParent
       : (composites.some((c) => c.name === 'context_assembly') ? 'context_assembly' : composites[0]?.name || 'root');
-
-    $('anKind').value = 'leaf';
-    $('anLabel').value = '';
-    $('anWhenPreset').value = 'always';
-    $('anDoKind').value = 'inject';
-    $('anDoArg').value = '';
-    $('anDoGroup').hidden = false;
+    $('anKind').value = 'leaf'; $('anLabel').value = ''; $('anWhenPreset').value = 'always';
+    $('anDoKind').value = 'inject'; $('anDoArg').value = ''; $('anDoGroup').hidden = false;
     openSheet($('addNodeSheet'));
   }
 
-  $('anKind').onchange = () => {
-    $('anDoGroup').hidden = $('anKind').value !== 'leaf';
-  };
-
+  $('anKind').onchange = () => { $('anDoGroup').hidden = $('anKind').value !== 'leaf'; };
   $('btnConfirmAddNode').onclick = () => {
     const parentName = $('anParent').value;
     const parentNode = ST.findNodeByName(state.btRoots, parentName);
@@ -1040,92 +1210,56 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const kind = $('anKind').value;
     const label = $('anLabel').value.trim() || tt('自定义规则', 'Custom rule');
     const slug = 'custom_' + Date.now().toString(36);
-
-    const whenMap = {
-      always: { always: true },
-      owner_message: { event: 'owner.message' },
-      calendar_due: { event: 'calendar.due' },
-      approval_waiting: { event: 'approval.waiting' },
-    };
+    const whenMap = { always: { always: true }, owner_message: { event: 'owner.message' }, calendar_due: { event: 'calendar.due' }, approval_waiting: { event: 'approval.waiting' } };
     const when = whenMap[$('anWhenPreset').value] || { always: true };
-
     let doObj = null;
     if (kind === 'leaf') {
-      const dk = $('anDoKind').value;
-      const arg = $('anDoArg').value.trim();
+      const dk = $('anDoKind').value, arg = $('anDoArg').value.trim();
       if (dk === 'inject') doObj = { inject: { text: arg || label } };
       else if (dk === 'remind') doObj = { remind: arg || label };
       else if (dk === 'wake') doObj = { wake: { whose: 'owner', mode: 'turn' } };
       else if (dk === 'stop') doObj = { stop: true };
       else doObj = { nothing: true };
     }
-
     const newNode = {
-      name: slug,
-      parent: parentName,
-      kind,
-      invariant: 'soft',
-      source: 'owner',
-      custom: true,
-      enabled: true,
-      label: { zh: label, en: label },
-      about: $('anDoArg').value.trim() || label,
-      when,
-      do: doObj,
-      children: [],
+      name: slug, parent: parentName, kind, invariant: 'soft', source: 'owner', custom: true, enabled: true,
+      label: { zh: label, en: label }, about: $('anDoArg').value.trim() || label, when, do: doObj, children: [],
     };
     parentNode.children = Array.isArray(parentNode.children) ? parentNode.children : [];
     parentNode.children.push(newNode);
-    btCollapsed.delete(parentName);
-    btSelected = slug;
-    saveState();
-    populateSimPresets();
-    closeAllOverlays();
-    renderTreeView({ fit: false, keepViewport: true });
+    btCollapsed.delete(parentName); btSelected = slug;
+    saveState(); populateSimPresets(); closeAllOverlays();
+    renderTreeView({ keepViewport: true });
     if (btViewport) btViewport.centerOnNode(slug);
-    toast(tt(`已添加节点「${label}」`, `Added node "${label}"`));
+    toast(tt(`已添加节点「${label}」`, `Added "${label}"`));
   };
 
-  /* Reset Behavior Tree (aligned with desktop T_0 canonical reset) */
   $('btnResetTree').onclick = async () => {
     if (isViewingRemoteTree()) {
-      remoteTreeRoots = null;
-      btSimResult = null;
-      btSelected = null;
+      remoteTreeRoots = null; btSimResult = null; btSelected = null;
       btCollapsed = ST.defaultCollapsedSet(state.btRoots);
-      populateSimPresets();
-      renderTreeView({ fit: true });
-      toast(tt('已切回本地行为树', 'Switched back to local tree'));
+      populateSimPresets(); renderTreeView({ fit: true });
+      toast(tt('已切回本地行为树', 'Switched to local tree'));
       return;
     }
     const ok = await showConfirm(
       tt('重置行为树？', 'Reset Behavior Tree?'),
-      tt('将恢复为电脑版官方默认 Format 8 行为树（50 个标准节点），清空本地自定义节点与停用修改。', 'Restore the canonical Format 8 default tree (50 nodes), clearing local custom nodes and overrides.'),
+      tt('将恢复为电脑版官方默认 Format 8 行为树（50 个标准节点），清空本地自定义节点与停用修改。', 'Restore canonical Format 8 default tree (50 nodes), clearing local custom nodes and overrides.'),
       tt('确认重置', 'Reset')
     );
     if (!ok) return;
     state.btRoots = cloneSeedTree();
     btCollapsed = ST.defaultCollapsedSet(state.btRoots);
-    btSelected = null;
-    btSimResult = null;
-    btQuery = '';
-    $('btSearch').value = '';
-    saveState();
-    populateSimPresets();
-    renderSimResult();
-    renderTreeView({ fit: true });
-    toast(tt('已重置为默认 Format 8 行为树', 'Behavior tree reset to Format 8 default'));
+    btSelected = null; btSimResult = null; btQuery = ''; $('btSearch').value = '';
+    saveState(); populateSimPresets(); renderSimResult(); renderTreeView({ fit: true });
+    toast(tt('已重置为默认 Format 8 行为树', 'Behavior tree reset'));
   };
 
-  /* Live Remote Desktop Tree Sync */
   $('btnTreeSync').onclick = async () => {
     if (isViewingRemoteTree()) {
-      remoteTreeRoots = null;
-      btSelected = null;
-      btSimResult = null;
+      remoteTreeRoots = null; btSelected = null; btSimResult = null;
       btCollapsed = ST.defaultCollapsedSet(state.btRoots);
-      populateSimPresets();
-      renderTreeView({ fit: true });
+      populateSimPresets(); renderTreeView({ fit: true });
       toast(tt('已切回本地行为树', 'Switched to local tree'));
       return;
     }
@@ -1135,28 +1269,19 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const qs = host.token ? `?full=1&token=${encodeURIComponent(host.token)}` : '?full=1';
     const headers = host.token ? { 'X-Session-API-Key': host.token, 'X-Harness-Token': host.token } : {};
     const res = await nativeHttp('GET', `${host.baseUrl}/api/agent/tree${qs}`, headers);
-    if (!res.ok) {
-      toast(tt(`同步失败（HTTP ${res.status}）`, `Sync failed (HTTP ${res.status})`));
-      return;
-    }
+    if (!res.ok) { toast(tt(`同步失败（HTTP ${res.status}）`, `Sync failed (HTTP ${res.status})`)); return; }
     try {
       const data = JSON.parse(res.body);
       const nodes = Array.isArray(data.tree) ? data.tree : (Array.isArray(data.nodes) ? data.nodes : null);
-      if (!nodes || !nodes.length) throw new Error('empty tree');
-      remoteTreeRoots = nodes;
-      remoteTreeHostLabel = host.name || tt('电脑实时', 'Desktop');
-      btSelected = null;
-      btSimResult = null;
-      btCollapsed = ST.defaultCollapsedSet(remoteTreeRoots);
-      populateSimPresets();
-      renderTreeView({ fit: true });
-      toast(tt('已同步电脑端实时行为树', 'Synced live desktop tree'));
-    } catch {
-      toast(tt('解析电脑端行为树失败', 'Failed to parse desktop tree'));
-    }
+      if (!nodes || !nodes.length) throw new Error('empty');
+      remoteTreeRoots = nodes; remoteTreeHostLabel = host.name || tt('电脑实时', 'Desktop');
+      btSelected = null; btSimResult = null; btCollapsed = ST.defaultCollapsedSet(remoteTreeRoots);
+      populateSimPresets(); renderTreeView({ fit: true });
+      toast(tt('已同步电脑端实时行为树', 'Synced desktop tree'));
+    } catch { toast(tt('解析电脑端行为树失败', 'Failed to parse desktop tree')); }
   };
 
-  /* ---------------- Memory View ---------------- */
+  /* ---------------- Memory, Calendar & Settings ---------------- */
   function renderMemories() {
     $('memCount').textContent = `${state.memories.length} ${tt('条', 'items')}`;
     const box = $('memoryList');
@@ -1168,21 +1293,13 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     state.memories.forEach((m) => {
       const row = document.createElement('div');
       row.className = 'item-row';
-      row.innerHTML = `<div class="item-main"><b>${escapeHtml(m.text)}</b></div><button class="btn-sm">${tt('删除', 'Forget')}</button>`;
-      row.querySelector('button').onclick = () => {
-        state.memories = state.memories.filter((x) => x.id !== m.id);
-        saveState(); renderMemories();
-      };
+      row.innerHTML = `<div class="item-main"><b>${escapeHtml(m.text)}</b></div><button class="t3-btn sm">${tt('删除', 'Forget')}</button>`;
+      row.querySelector('button').onclick = () => { state.memories = state.memories.filter((x) => x.id !== m.id); saveState(); renderMemories(); };
       box.appendChild(row);
     });
   }
 
-  /* ---------------- Streamlined Calendar & Optional Timezone Helper ---------------- */
   function pad2(n) { return String(n).padStart(2, '0'); }
-  function formatDateLocal(d) {
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  }
-
   function updateTimezoneConversion() {
     const raw = $('tzInput').value;
     if (!raw) return;
@@ -1197,22 +1314,18 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       const t = Date.parse(ev.when.replace(' ', 'T') + '+08:00');
       return !Number.isNaN(t) && Math.abs(t - utcMs) < 90 * 60000;
     });
-    const lateWarn = (cst.getUTCHours() < 7 || cst.getUTCHours() >= 23)
-      ? tt('（对应北京深夜时段）', ' (late night CST)')
-      : '';
-    $('tzResult').innerHTML = `
-      <b>${tt('北京时间', 'Beijing Time')}: ${cstStr} CST</b><br>
-      ${conflicts.length
-        ? `<span style="color:var(--bad);font-weight:600">⚠ ${tt('与日程冲突', 'Conflicts with')}: ${escapeHtml(conflicts.map((c) => c.title).join('、'))}</span>`
-        : `<span style="color:var(--ok)">✓ ${tt('无冲突', 'No conflict')}${lateWarn}</span>`}`;
+    const lateWarn = (cst.getUTCHours() < 7 || cst.getUTCHours() >= 23) ? tt('（深夜时段）', ' (late night)') : '';
+    $('tzResult').innerHTML = `<b>${tt('北京时间', 'Beijing')}: ${cstStr} CST</b><br>${conflicts.length
+      ? `<span style="color:var(--bad);font-weight:600">⚠ ${tt('冲突', 'Conflict')}: ${escapeHtml(conflicts.map((c) => c.title).join('、'))}</span>`
+      : `<span style="color:var(--ok)">✓ ${tt('无冲突', 'Clear')}${lateWarn}</span>`}`;
   }
 
   function renderCalendar() {
-    $('calCount').textContent = state.calendar.length ? `${state.calendar.length} ${tt('项', 'items')}` : '';
+    $('calCount').textContent = state.calendar.length ? `${state.calendar.length}` : '';
     const box = $('calendarList');
     box.innerHTML = '';
     if (!state.calendar.length) {
-      box.innerHTML = `<div class="empty-box">${tt('暂无日程，点右上角「+ 新建」或在对话中让 Ghost Bot 帮你安排。', 'No scheduled events yet. Tap + Event or ask Ghost Bot in chat.')}</div>`;
+      box.innerHTML = `<div class="empty-box">${tt('暂无日程，点右上角「+ 新建」或在对话中安排。', 'No scheduled events yet. Tap + Event or ask in chat.')}</div>`;
       return;
     }
     const sorted = [...state.calendar].sort((a, b) => (a.when || '').localeCompare(b.when || ''));
@@ -1222,24 +1335,18 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       const diffH = Number.isNaN(ts) ? null : Math.round((ts - now) / 3600000);
       let badge = '';
       if (diffH !== null) {
-        if (diffH < 0) badge = `<span class="tag">${tt('已过', 'Past')}</span>`;
-        else if (diffH <= 24) badge = `<span class="tag bad">${diffH}h</span>`;
-        else if (diffH <= 72) badge = `<span class="tag warn">${Math.ceil(diffH / 24)}${tt('天内', 'd')}</span>`;
-        else badge = `<span class="tag ok">${Math.ceil(diffH / 24)}${tt('天后', 'd')}</span>`;
+        if (diffH < 0) badge = `<span class="mono-pill">${tt('已过', 'Past')}</span>`;
+        else if (diffH <= 24) badge = `<span class="mono-pill bad">${diffH}h</span>`;
+        else if (diffH <= 72) badge = `<span class="mono-pill warn">${Math.ceil(diffH / 24)}d</span>`;
+        else badge = `<span class="mono-pill ok">${Math.ceil(diffH / 24)}d</span>`;
       }
       const row = document.createElement('div');
       row.className = 'item-row';
       row.innerHTML = `
-        <div class="item-main">
-          <b>${escapeHtml(ev.title)}</b>
-          <small>${escapeHtml(ev.when)} ${badge}</small>
-        </div>
-        <div class="item-acts">
-          <button class="btn-sm" data-act="ping">${tt('提醒', 'Alert')}</button>
-          <button class="btn-sm" data-act="del">${tt('删', 'Del')}</button>
-        </div>`;
+        <div class="item-main"><b>${escapeHtml(ev.title)}</b><small>${escapeHtml(ev.when)} ${badge}</small></div>
+        <div class="item-acts"><button class="t3-btn sm" data-act="ping">${tt('提醒', 'Alert')}</button><button class="t3-btn sm" data-act="del">✕</button></div>`;
       row.querySelector('[data-act="ping"]').onclick = () => {
-        if (hasNative) window.GhostBridge.notify(ev.title, `${ev.when}`, 'ghostbot_reminders');
+        if (hasNative && typeof window.GhostBridge.notify === 'function') window.GhostBridge.notify(ev.title, `${ev.when}`, 'ghostbot_reminders');
         toast(tt('已发送系统提醒通知', 'Notification sent'));
       };
       row.querySelector('[data-act="del"]').onclick = () => {
@@ -1250,10 +1357,8 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     });
   }
 
-  /* ---------------- Remote Host Pairing & Settings ---------------- */
   function parseHostInput(urlRaw, tokenRaw) {
-    let urlStr = (urlRaw || '').trim();
-    let token = (tokenRaw || '').trim();
+    let urlStr = (urlRaw || '').trim(), token = (tokenRaw || '').trim();
     if (!urlStr) return { baseUrl: '', token: '' };
     if (!/^https?:\/\//i.test(urlStr)) urlStr = 'http://' + urlStr;
     try {
@@ -1266,30 +1371,23 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
   function renderHosts() {
     const box = $('savedHosts');
     box.innerHTML = '';
-    if (!state.hosts.length) return;
     state.hosts.forEach((h, idx) => {
       const row = document.createElement('div');
       row.className = 'item-row';
       row.innerHTML = `
-        <div class="item-main">
-          <b>${escapeHtml(h.name || 'Ghost Bot Host')}</b>
-          <small>${escapeHtml(h.baseUrl)}</small>
-        </div>
-        <div class="item-acts">
-          <button class="btn-sm pri" data-act="open">${tt('连接', 'Open')}</button>
-          <button class="btn-sm" data-act="del">✕</button>
-        </div>`;
+        <div class="item-main"><b>${escapeHtml(h.name || 'Desktop Host')}</b><small>${escapeHtml(h.baseUrl)}</small></div>
+        <div class="item-acts"><button class="t3-btn pri sm" data-act="open">${tt('连接', 'Open')}</button><button class="t3-btn sm" data-act="del">✕</button></div>`;
       row.querySelector('[data-act="open"]').onclick = () => openRemote(h);
       row.querySelector('[data-act="del"]').onclick = () => {
         state.hosts.splice(idx, 1);
-        saveState(); renderHosts(); updateRemoteTreeSyncButton();
+        saveState(); renderHosts(); updateHeader(); updateRemoteTreeSyncButton();
       };
       box.appendChild(row);
     });
   }
 
   function openRemote(h) {
-    if (hasNative) {
+    if (hasNative && typeof window.GhostBridge.openRemoteHost === 'function') {
       window.GhostBridge.openRemoteHost(h.baseUrl, h.token || '', h.name || 'Host');
     } else {
       window.open(h.token ? `${h.baseUrl}/?token=${encodeURIComponent(h.token)}` : h.baseUrl, '_blank');
@@ -1299,33 +1397,20 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
   async function testRemoteConnection(urlRaw, tokenRaw) {
     const { baseUrl, token } = parseHostInput(urlRaw, tokenRaw);
     const statusEl = $('remoteStatus');
-    if (!baseUrl) {
-      statusEl.className = 'status-msg bad';
-      statusEl.textContent = tt('请先扫码或输入电脑端地址', 'Enter or scan a host URL first');
-      return null;
-    }
-    statusEl.className = 'status-msg';
-    statusEl.textContent = tt('正在探测 Host 连通性…', 'Checking Host…');
+    if (!baseUrl) { statusEl.className = 'status-msg bad'; statusEl.textContent = tt('请先扫码或输入地址', 'Enter a host URL first'); return null; }
+    statusEl.className = 'status-msg'; statusEl.textContent = tt('正在探测 Host…', 'Checking Host…');
     const checkUrl = token ? `${baseUrl}/api/agent/identities?token=${encodeURIComponent(token)}` : `${baseUrl}/api/agent/identities`;
     const headers = token ? { 'X-Session-API-Key': token, 'X-Harness-Token': token } : {};
     const res = await nativeHttp('GET', checkUrl, headers);
-    if (res.ok) {
-      statusEl.className = 'status-msg ok';
-      statusEl.textContent = tt(`✓ 连接成功（HTTP ${res.status}）`, `✓ Connected (HTTP ${res.status})`);
-      return { baseUrl, token };
-    }
-    statusEl.className = 'status-msg bad';
-    statusEl.textContent = tt(`✕ 无法连接（HTTP ${res.status || 0}）：请确认电脑已运行桥接脚本且与手机在同一局域网/Tailscale`, `✕ Unreachable (HTTP ${res.status || 0})`);
+    if (res.ok) { statusEl.className = 'status-msg ok'; statusEl.textContent = tt(`✓ 连接成功（HTTP ${res.status}）`, `✓ Connected (HTTP ${res.status})`); return { baseUrl, token }; }
+    statusEl.className = 'status-msg bad'; statusEl.textContent = tt(`✕ 无法连接（HTTP ${res.status || 0}）`, `✕ Unreachable (HTTP ${res.status || 0})`);
     return null;
   }
 
   function saveAndOpenRemote(baseUrl, token, name) {
     const host = { name: name || 'Desktop Host', baseUrl, token };
     state.hosts = [host, ...state.hosts.filter((x) => x.baseUrl !== baseUrl)].slice(0, 5);
-    saveState();
-    renderHosts();
-    updateRemoteTreeSyncButton();
-    openRemote(host);
+    saveState(); renderHosts(); updateHeader(); updateRemoteTreeSyncButton(); openRemote(host);
   }
 
   function hydrateSettings() {
@@ -1353,7 +1438,7 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     const parsed = parseHostInput(raw, '');
     $('remoteUrl').value = parsed.baseUrl;
     $('remoteToken').value = parsed.token;
-    if (!$('remoteName').value.trim()) $('remoteName').value = tt('我的电脑 Ghost Bot', 'My Desktop Ghost Bot');
+    if (!$('remoteName').value.trim()) $('remoteName').value = tt('我的电脑', 'My Desktop');
     const ok = await testRemoteConnection(parsed.baseUrl, parsed.token);
     if (ok) saveAndOpenRemote(ok.baseUrl, ok.token, $('remoteName').value.trim());
   };
@@ -1366,25 +1451,43 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
   };
 
   /* ---------------- Event Wiring ---------------- */
-  $('brandLogo').innerHTML = GHOST_SVG(22);
+  $('brandLogo').innerHTML = GHOST_SVG(20);
+  $('drawerLogo').innerHTML = GHOST_SVG(18);
   $('btnSessions').onclick = openDrawer;
   $('drawerScrim').onclick = closeDrawer;
   $('btnTheme').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  $('btnSettingsTheme').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  $('btnTopNewChat').onclick = createNewThread;
+  $('btnNewChat').onclick = createNewThread;
   $('btnQuickRemote').onclick = () => {
     if (state.hosts.length === 1) openRemote(state.hosts[0]);
     else switchTab('connect');
   };
+  $('drawerHostBar').onclick = () => {
+    closeDrawer();
+    if (state.hosts.length === 1) openRemote(state.hosts[0]);
+    else switchTab('connect');
+  };
+  $('btnInboxToggle').onclick = () => {
+    inboxOnly = !inboxOnly;
+    $('btnInboxToggle').setAttribute('aria-pressed', String(inboxOnly));
+    renderSessionsList();
+  };
+  $('threadSearch').oninput = () => { threadQuery = $('threadSearch').value; renderSessionsList(); };
 
-  $('btnNewChat').onclick = () => {
-    const id = 's_' + Date.now();
-    state.sessions.unshift({ id, title: tt('新对话', 'New Chat'), updated: Date.now(), messages: [] });
-    state.activeSessionId = id;
-    saveState(); closeDrawer(); renderChat(); updateHeader();
+  $('btnModelQuick').onclick = openModelQuickSheet;
+  $('btnModeQuick').onclick = () => {
+    state.l4Gate = !state.l4Gate;
+    saveState(); updateComposerPills();
+    toast(state.l4Gate ? tt('已开启 L4 审批保护', 'L4 approval gate ON') : tt('已切为自动执行模式', 'Auto mode ON'));
+  };
+  $('aprJumpBar').onclick = () => {
+    const el = $('chatFeed').querySelector('.approval-card[data-apr-status="pending"]');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   document.querySelectorAll('.tab').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
 
-  // Brain sub-view switcher (Tree | Memory)
   document.querySelectorAll('[data-brain-view]').forEach((b) => {
     b.onclick = () => {
       brainSubView = b.dataset.brainView;
@@ -1396,21 +1499,12 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     };
   });
 
-  // Behavior Tree toolbar controls
-  $('btSearch').oninput = () => {
-    btQuery = $('btSearch').value;
-    renderTreeView({ keepViewport: true });
-  };
-
+  $('btSearch').oninput = () => { btQuery = $('btSearch').value; renderTreeView({ keepViewport: true }); };
   $('btnToggleExpandAll').onclick = () => {
-    if (btCollapsed.size > 0) {
-      btCollapsed.clear();
-    } else {
-      btCollapsed = ST.defaultCollapsedSet(activeTreeRoots(), { budget: 1 });
-    }
+    if (btCollapsed.size > 0) btCollapsed.clear();
+    else btCollapsed = ST.defaultCollapsedSet(activeTreeRoots(), { budget: 1 });
     renderTreeView({ fit: true });
   };
-
   $('btnSimToggle').onclick = () => {
     const bar = $('btSimBar');
     bar.hidden = !bar.hidden;
@@ -1418,31 +1512,14 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     if (!bar.hidden) { populateSimPresets(); renderSimResult(); }
   };
   $('btnSimRun').onclick = () => runSimulation();
-  $('btnSimClear').onclick = () => {
-    btSimResult = null;
-    renderSimResult();
-    renderTreeView({ keepViewport: true });
-  };
-
+  $('btnSimClear').onclick = () => { btSimResult = null; renderSimResult(); renderTreeView({ keepViewport: true }); };
   $('btnAddNode').onclick = () => openAddNodeSheet(btSelected);
+  $('btnLayoutMenu').onclick = (e) => { e.stopPropagation(); $('stLayoutPop').hidden = !$('stLayoutPop').hidden; };
+  document.addEventListener('click', (e) => { if (!e.target.closest('#stZoom')) $('stLayoutPop').hidden = true; });
 
-  $('btnLayoutMenu').onclick = (e) => {
-    e.stopPropagation();
-    $('stLayoutPop').hidden = !$('stLayoutPop').hidden;
-  };
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#stZoom')) $('stLayoutPop').hidden = true;
-  });
-
-  // Chat composer
   $('btnSend').onclick = sendMessage;
-  $('chatInput').oninput = function () {
-    this.style.height = 'auto';
-    this.style.height = Math.min(120, this.scrollHeight) + 'px';
-  };
-  $('chatInput').onkeydown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-  };
+  $('chatInput').oninput = function () { this.style.height = 'auto'; this.style.height = Math.min(130, this.scrollHeight) + 'px'; };
+  $('chatInput').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } };
   $('fileInput').onchange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1451,14 +1528,13 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
       pendingAttachment = { name: file.name, content: String(reader.result || '') };
       const strip = $('attachStrip');
       strip.hidden = false;
-      strip.innerHTML = `<span>📎 ${escapeHtml(file.name)} (${Math.round(file.size / 1024)} KB)</span><button id="btnClearAttach">✕</button>`;
+      strip.innerHTML = `<span>📎 ${escapeHtml(file.name)} (${Math.max(1, Math.round(file.size / 1024))} KB)</span><button id="btnClearAttach">✕</button>`;
       $('btnClearAttach').onclick = () => { pendingAttachment = null; strip.hidden = true; };
     };
     reader.readAsText(file);
     e.target.value = '';
   };
 
-  // Calendar controls
   $('btnToggleTz').onclick = () => {
     const card = $('tzCard');
     card.hidden = !card.hidden;
@@ -1474,87 +1550,60 @@ When the user asks to save a memory, schedule an event, or draft an email, appen
     openSheet($('eventSheet'));
   };
   $('btnAddEvent').onclick = () => {
-    const title = $('evTitle').value.trim();
-    const t = $('evTime').value;
+    const title = $('evTitle').value.trim(), t = $('evTime').value;
     if (!title || !t) { toast(tt('请填写标题与时间', 'Fill in title and time')); return; }
     const when = t.replace('T', ' ');
     state.calendar.push({ id: 'c_' + Date.now(), title, when, kind: $('evKind').value });
-    saveState(); renderCalendar(); updateTimezoneConversion();
-    closeAllOverlays();
-    if (hasNative) window.GhostBridge.notify(tt('日程已创建', 'Event Scheduled'), `${title} · ${when}`, 'ghostbot_reminders');
+    saveState(); renderCalendar(); updateTimezoneConversion(); closeAllOverlays();
+    if (hasNative && typeof window.GhostBridge.notify === 'function') window.GhostBridge.notify(tt('日程已创建', 'Event Scheduled'), `${title} · ${when}`, 'ghostbot_reminders');
     toast(tt('已写入日程', 'Event saved'));
   };
 
-  // Memory add
   $('btnAddMem').onclick = () => {
     const text = $('memInput').value.trim();
     if (!text) return;
     state.memories.unshift({ id: 'm_' + Date.now(), text });
     $('memInput').value = '';
-    saveState(); renderMemories();
-    toast(tt('已记住', 'Saved'));
+    saveState(); renderMemories(); toast(tt('已记住', 'Saved'));
   };
 
-  // Remote Host pairing
   $('btnScanQr').onclick = () => {
-    if (hasNative) window.GhostBridge.scanQr();
+    if (hasNative && typeof window.GhostBridge.scanQr === 'function') window.GhostBridge.scanQr();
     else toast(tt('请在安卓手机 App 内扫码', 'QR scan requires Android app'));
   };
   $('btnTestRemote').onclick = () => testRemoteConnection($('remoteUrl').value, $('remoteToken').value);
-  $('btnOpenRemote').onclick = async () => {
+  $('btnOpenRemote').onclick = () => {
     const parsed = parseHostInput($('remoteUrl').value, $('remoteToken').value);
     if (!parsed.baseUrl) { toast(tt('请先输入电脑端链接', 'Enter host URL first')); return; }
     saveAndOpenRemote(parsed.baseUrl, parsed.token, $('remoteName').value.trim());
   };
 
-  // LLM settings
   $('llmPreset').onchange = () => {
     const p = PRESETS[$('llmPreset').value];
     if (p && p.baseUrl) { $('llmBaseUrl').value = p.baseUrl; $('llmModel').value = p.model; }
   };
   $('btnSaveLlm').onclick = () => {
-    state.llm = {
-      preset: $('llmPreset').value,
-      baseUrl: $('llmBaseUrl').value.trim(),
-      model: $('llmModel').value.trim(),
-      apiKey: $('llmKey').value.trim(),
-    };
-    saveState(); updateHeader();
-    $('llmStatus').className = 'status-msg ok';
-    $('llmStatus').textContent = tt('✓ 配置已保存在本机', '✓ Saved locally');
-    toast(tt('模型配置已保存', 'Model config saved'));
+    state.llm = { preset: $('llmPreset').value, baseUrl: $('llmBaseUrl').value.trim(), model: $('llmModel').value.trim(), apiKey: $('llmKey').value.trim() };
+    saveState(); updateHeader(); updateComposerPills();
+    $('llmStatus').className = 'status-msg ok'; $('llmStatus').textContent = tt('✓ 配置已保存在本机', '✓ Saved locally');
+    toast(tt('模型配置已保存', 'Model saved'));
   };
   $('btnTestLlm').onclick = async () => {
     $('btnSaveLlm').click();
-    $('llmStatus').className = 'status-msg';
-    $('llmStatus').textContent = tt('正在测试连通性…', 'Testing model…');
+    $('llmStatus').className = 'status-msg'; $('llmStatus').textContent = tt('正在测试连通性…', 'Testing…');
     try {
       const reply = await callLlm([{ role: 'user', content: 'Reply with OK only.' }]);
-      $('llmStatus').className = 'status-msg ok';
-      $('llmStatus').textContent = tt(`✓ 模型可用：${reply.slice(0, 40)}`, `✓ OK: ${reply.slice(0, 40)}`);
+      $('llmStatus').className = 'status-msg ok'; $('llmStatus').textContent = tt(`✓ 模型可用：${reply.slice(0, 40)}`, `✓ OK: ${reply.slice(0, 40)}`);
     } catch (err) {
-      $('llmStatus').className = 'status-msg bad';
-      $('llmStatus').textContent = `✕ ${err.message}`;
+      $('llmStatus').className = 'status-msg bad'; $('llmStatus').textContent = `✕ ${err.message}`;
     }
   };
 
-  // SOUL.md & language
-  $('btnResetSoul').onclick = () => {
-    state.soul = DEFAULT_SOUL;
-    $('soulText').value = DEFAULT_SOUL;
-    saveState();
-    toast(tt('已恢复默认人设', 'Reset to default SOUL.md'));
-  };
-  $('btnSaveSoul').onclick = () => {
-    state.soul = $('soulText').value.trim() || DEFAULT_SOUL;
-    saveState();
-    toast(tt('人设已保存', 'SOUL.md saved'));
-  };
+  $('btnResetSoul').onclick = () => { state.soul = DEFAULT_SOUL; $('soulText').value = DEFAULT_SOUL; saveState(); toast(tt('已恢复默认人设', 'SOUL.md reset')); };
+  $('btnSaveSoul').onclick = () => { state.soul = $('soulText').value.trim() || DEFAULT_SOUL; saveState(); toast(tt('人设已保存', 'SOUL.md saved')); };
   $('btnToggleLang').onclick = () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
-    saveState();
-    applyI18n();
-    renderChat(); renderMemories(); renderCalendar(); renderHosts();
+    saveState(); applyI18n(); renderChat(); renderMemories(); renderCalendar(); renderHosts();
     if (currentTab === 'tree') renderTreeView({ keepViewport: true });
   };
 

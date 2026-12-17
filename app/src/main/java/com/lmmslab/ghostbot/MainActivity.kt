@@ -213,7 +213,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        applySystemBars("light")
+        applySystemBars("dark")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
     fun applySystemBars(theme: String) {
         runOnUiThread {
             val isDark = theme == "dark"
-            val bg = if (isDark) Color.parseColor("#0E1116") else Color.parseColor("#F1F2F5")
+            val bg = if (isDark) Color.parseColor("#09090B") else Color.parseColor("#FAFAFA")
             window.statusBarColor = bg
             window.navigationBarColor = bg
             WindowCompat.setDecorFitsSystemWindows(window, true)
