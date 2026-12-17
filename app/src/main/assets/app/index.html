@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Ghost Bot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="shell">
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="icon-btn" id="btnSessions" aria-label="会话列表">☰</button>
+      <div class="brand">
+        <span class="brand-logo" id="brandLogo"></span>
+        <div class="brand-text">
+          <b id="topTitle">Ghost Bot</b>
+          <small id="topSubtitle">本地独立模式</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="mode-pill" id="btnQuickRemote">连电脑</button>
+        <button class="icon-btn" id="btnTheme" aria-label="切换主题">◐</button>
+      </div>
+    </header>
+
+    <!-- Slide-over sessions drawer -->
+    <div class="drawer-scrim" id="drawerScrim"></div>
+    <aside class="drawer" id="sessionsDrawer">
+      <div class="drawer-head">
+        <b data-i18n="sessions">对话列表</b>
+        <button class="btn-sm pri" id="btnNewChat" data-i18n="new_chat">+ 新对话</button>
+      </div>
+      <div class="drawer-list" id="sessionsList"></div>
+      <div class="drawer-foot">
+        <small>Ghost Bot Android v1.0 · The Harness</small>
+      </div>
+    </aside>
+
+    <!-- Main tab pages -->
+    <main class="pages">
+      <!-- 1. Chat Tab -->
+      <section class="page active" id="page-chat">
+        <div class="chat-feed" id="chatFeed"></div>
+        <div class="attach-strip" id="attachStrip" hidden></div>
+        <div class="composer">
+          <label class="cmp-attach" title="附加文本/CSV/MD">
+            <span>＋</span>
+            <input type="file" id="fileInput" accept=".txt,.md,.csv,.tsv,.json,.jsonl,.py,.log,text/*" hidden>
+          </label>
+          <textarea id="chatInput" rows="1" placeholder="发消息给 Ghost Bot…"></textarea>
+          <button class="cmp-send" id="btnSend" aria-label="发送">↑</button>
+        </div>
+      </section>
+
+      <!-- 2. Calendar Tab -->
+      <section class="page" id="page-calendar">
+        <div class="scroll-pad">
+          <div class="card">
+            <div class="card-hd">
+              <b data-i18n="tz_title">跨时区速算（面试 / DDL）</b>
+              <span class="tag teal">CST UTC+8</span>
+            </div>
+            <div class="tz-grid">
+              <input type="datetime-local" id="tzInput">
+              <select id="tzFrom">
+                <option value="-300">美东 EST (UTC-5)</option>
+                <option value="-240">美东夏令 EDT (UTC-4)</option>
+                <option value="-480">美西 PST (UTC-8)</option>
+                <option value="0">伦敦 / UTC (UTC+0)</option>
+                <option value="60">欧洲中部 CET (UTC+1)</option>
+                <option value="540">东京 JST (UTC+9)</option>
+              </select>
+            </div>
+            <div class="tz-result" id="tzResult">选择时间自动换算为北京时间并检测下方日程冲突</div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <b data-i18n="add_event">添加日程 / 截止日期</b>
+            </div>
+            <div class="form-col">
+              <input type="text" id="evTitle" placeholder="例如：MIT CSAIL 技术面试 / 交材料 DDL">
+              <div class="form-row">
+                <input type="datetime-local" id="evTime">
+                <select id="evKind">
+                  <option value="interview">面试</option>
+                  <option value="deadline">截止日 DDL</option>
+                  <option value="prep">筹备任务</option>
+                  <option value="meeting">组会/会议</option>
+                </select>
+              </div>
+              <button class="btn pri full" id="btnAddEvent">写入日程并开启提醒</button>
+            </div>
+          </div>
+
+          <div class="section-h">
+            <b data-i18n="upcoming">近期日程</b>
+            <small id="calCount"></small>
+          </div>
+          <div id="calendarList" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- 3. Skill Tree & Memory Tab -->
+      <section class="page" id="page-tree">
+        <div class="scroll-pad">
+          <div class="card">
+            <div class="card-hd">
+              <b data-i18n="tree_title">生长行为树 · Skill Tree</b>
+              <span class="tag teal">Format 8</span>
+            </div>
+            <p class="hint" data-i18n="tree_hint">开关下方分支即可控制本地 Ghost Bot 的能力与自动检查；对外发信和写日程均走审批卡确认。</p>
+            <div class="tree-viz" id="treeViz"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <b data-i18n="memory_title">长期记忆（MEMORY）</b>
+              <small id="memCount"></small>
+            </div>
+            <div class="form-row mem-add-row" style="margin-bottom:10px">
+              <input type="text" id="memInput" placeholder="例如：GPA 3.88，研究方向多模态世界模型">
+              <button class="btn pri" id="btnAddMem">记住</button>
+            </div>
+            <div id="memoryList" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Connect & Settings Tab -->
+      <section class="page" id="page-connect">
+        <div class="scroll-pad">
+          <!-- Remote Ghost Bot Host Card -->
+          <div class="card highlight">
+            <div class="card-hd">
+              <b>连接电脑 / 服务器完整版 Ghost Bot</b>
+              <span class="tag teal">完整内核</span>
+            </div>
+            <p class="hint">手机扫码或粘贴链接，直接连上电脑里的 The Harness（支持完整文件操作、Git 技能树、MCP、渠道和后台审批通知）。</p>
+            <button class="btn pri full big" id="btnScanQr">扫码配对电脑端（推荐）</button>
+            <div class="form-col" style="margin-top:12px">
+              <input type="text" id="remoteName" placeholder="主机备注（例如：实验室服务器 / MacBook）">
+              <input type="url" id="remoteUrl" placeholder="粘贴完整链接或地址 http://192.168.x.x:8765/?token=...">
+              <input type="text" id="remoteToken" placeholder="Session Token（若链接已含 ?token= 可留空）">
+              <div class="form-row">
+                <button class="btn" id="btnTestRemote">测试连通</button>
+                <button class="btn pri" id="btnOpenRemote">保存并连接</button>
+              </div>
+            </div>
+            <div class="status-msg" id="remoteStatus"></div>
+            <div id="savedHosts" class="stack" style="margin-top:10px"></div>
+          </div>
+
+          <!-- Standalone On-Device LLM Settings -->
+          <div class="card">
+            <div class="card-hd">
+              <b>手机本地模式 · 模型 API 配置</b>
+              <span class="tag">无电脑可用</span>
+            </div>
+            <p class="hint">API Key 仅保存在你手机本地，请求通过 Android 原生通道直连模型服务商。</p>
+            <div class="form-col">
+              <label class="lbl">服务商预设</label>
+              <select id="llmPreset">
+                <option value="openai">OpenAI (GPT-4o / 4.1)</option>
+                <option value="deepseek">DeepSeek (deepseek-chat / reasoner)</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="custom">自定义 OpenAI 兼容接口</option>
+              </select>
+              <label class="lbl">API Base URL</label>
+              <input type="url" id="llmBaseUrl" placeholder="https://api.openai.com/v1">
+              <label class="lbl">模型名称</label>
+              <input type="text" id="llmModel" placeholder="gpt-4o-mini">
+              <label class="lbl">API Key</label>
+              <input type="password" id="llmKey" placeholder="sk-...">
+              <div class="form-row">
+                <button class="btn" id="btnTestLlm">测试模型</button>
+                <button class="btn pri" id="btnSaveLlm">保存配置</button>
+              </div>
+              <div class="status-msg" id="llmStatus"></div>
+            </div>
+          </div>
+
+          <!-- Persona SOUL.md -->
+          <div class="card">
+            <div class="card-hd">
+              <b>人设（SOUL.md）与外观</b>
+            </div>
+            <div class="form-col">
+              <div class="form-row">
+                <button class="btn" id="btnPresetDefault">默认 Ghost Bot</button>
+                <button class="btn" id="btnPresetApplicant">申请助手人设</button>
+              </div>
+              <textarea id="soulText" rows="5"></textarea>
+              <div class="form-row">
+                <button class="btn" id="btnToggleLang">中 / EN</button>
+                <button class="btn pri" id="btnSaveSoul">保存人设</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom navigation bar -->
+    <nav class="tabbar">
+      <button class="tab active" data-tab="chat"><span class="ti">💬</span><span data-i18n="tab_chat">对话</span></button>
+      <button class="tab" data-tab="calendar"><span class="ti">📅</span><span data-i18n="tab_cal">日程</span></button>
+      <button class="tab" data-tab="tree"><span class="ti">🌿</span><span data-i18n="tab_tree">技能树</span></button>
+      <button class="tab" data-tab="connect"><span class="ti">🔗</span><span data-i18n="tab_connect">连接与设置</span></button>
+    </nav>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
